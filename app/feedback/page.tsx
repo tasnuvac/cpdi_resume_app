@@ -6,6 +6,7 @@ import ErrorModal from "../components/errorModal";
 import MoreServicesButton from "../components/moreServicesButton";
 import ReadinessCard from "../components/readinessCard";
 import ProgramsCard from "../components/programsCard";
+import FeedbackTab from "../components/feedbackTab";
 import CoachSummary from "../components/coachSummary";
 import ProgressCard from "../components/progressCard";
 import { encodeProgress } from "../../lib/progressCode";
@@ -124,6 +125,14 @@ export default function FeedbackPage() {
             <NextStepsCard steps={result.nextSteps} />
             <SpellingCard items={result.spellingGrammar} />
             <FormattingCard />
+          </div>
+
+          {/* "Feedback" tab on the left edge: students rate the tool and
+              CPDI gets an email. Shown only once there are results, since
+              that's when a student has used the tool. Left out of the
+              coach summary download. */}
+          <div className="print:hidden">
+            <FeedbackTab />
           </div>
 
           <CoachSummary
