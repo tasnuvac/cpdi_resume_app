@@ -3,14 +3,17 @@ import { getBuildingTips, getReadiness } from "../../lib/readiness";
 import { CPDI_LINKS } from "../../lib/cpdiLinks";
 import { UNDECLARED } from "../../lib/majors";
 
-// The card at the top of the results page that points each student to
-// their next CPDI step. Three versions:
-// - ready:    junior/senior with every required item done → Internship Program
+// The card at the top of the results page that tells each student how
+// their resume is doing against the CPDI checklist. Three versions:
+// - ready:    junior/senior with every required item done
 // - notReady: junior/senior with items left → what's left, plus coaching
 // - building: freshman/sophomore/undeclared → what to build this year
 //
+// This card does NOT decide who can apply to CPDI programs. Applying
+// doesn't depend on the resume, so the programs have their own card
+// (programsCard.tsx) that every student sees.
+//
 // Wording says "meets the CPDI checklist", not "guaranteed ready".
-// Waiting on Devika's approval of this wording before the pilot.
 
 export default function ReadinessCard({ result, major, classYear }: {
   result: ResumeCheckResult;
@@ -22,31 +25,21 @@ export default function ReadinessCard({ result, major, classYear }: {
   if (readiness.state === "ready") {
     return (
       <section className="rounded-2xl border-2 border-[#2F9E5B] bg-[#EAF7EE] p-6 md:p-8">
-        <p className="text-xs font-bold tracking-wide text-[#2F9E5B]">🎉 NEXT STEP UNLOCKED</p>
+        <p className="text-xs font-bold tracking-wide text-[#2F9E5B]">🎉 CHECKLIST COMPLETE</p>
         <h2 className="mt-2 text-2xl font-extrabold text-[#1A1523]">
-          You&apos;re ready for the CPDI Internship Program
+          Your resume meets the CPDI checklist
         </h2>
         <p className="mt-2 text-base text-[#5B5468]">
-          Your resume meets the CPDI checklist for {classYear.toLowerCase()}s in {major}. Take the next step and apply.
+          Every required item for {classYear.toLowerCase()}s in {major} is done. A CPDI career coach can give it a final review before you send it to employers.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <a
-            href={CPDI_LINKS.internshipProgram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#2F9E5B] px-6 py-3 text-base font-bold text-white transition hover:bg-[#268A4E]"
-          >
-            Apply to the Internship Program <span aria-hidden="true">→</span>
-          </a>
-          <a
-            href={CPDI_LINKS.bookCoaching}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center rounded-full bg-white px-6 py-3 text-base font-bold text-[#2F9E5B] transition hover:bg-[#D7EFDF]"
-          >
-            Book a coaching session
-          </a>
-        </div>
+        <a
+          href={CPDI_LINKS.bookCoaching}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#2F9E5B] px-6 py-3 text-base font-bold text-white transition hover:bg-[#268A4E]"
+        >
+          Book a career coaching appointment <span aria-hidden="true">→</span>
+        </a>
       </section>
     );
   }
@@ -57,7 +50,7 @@ export default function ReadinessCard({ result, major, classYear }: {
       <section className="rounded-2xl border-2 border-[#F0D3AE] bg-[#FBF0E3] p-6 md:p-8">
         <p className="text-xs font-bold tracking-wide text-[#B4711F]">ALMOST THERE</p>
         <h2 className="mt-2 text-2xl font-extrabold text-[#1A1523]">
-          {count} required {count === 1 ? "item" : "items"} left before the Internship Program
+          {count} required {count === 1 ? "item" : "items"} left on your resume
         </h2>
         <p className="mt-2 text-base text-[#5B5468]">
           Finish these and check again. The details for each are in the checklists below.
@@ -75,7 +68,7 @@ export default function ReadinessCard({ result, major, classYear }: {
           rel="noopener noreferrer"
           className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#B4711F] px-6 py-3 text-base font-bold text-white transition hover:bg-[#9C611A]"
         >
-          Get help from a CPDI coach <span aria-hidden="true">→</span>
+          Get help from a CPDI career coach <span aria-hidden="true">→</span>
         </a>
       </section>
     );
@@ -109,7 +102,7 @@ export default function ReadinessCard({ result, major, classYear }: {
         rel="noopener noreferrer"
         className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#7C5CDB] px-6 py-3 text-base font-bold text-white transition hover:bg-[#6B4CC7]"
       >
-        Talk to a CPDI coach <span aria-hidden="true">→</span>
+        Talk to a CPDI career coach <span aria-hidden="true">→</span>
       </a>
     </section>
   );

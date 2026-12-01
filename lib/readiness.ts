@@ -1,4 +1,8 @@
-// Decides whether a student is ready for the CPDI Internship Program.
+// Decides whether a student's resume meets the CPDI checklist for their
+// major and year.
+//
+// This is about the resume only. It does NOT decide who can apply to CPDI
+// programs: applying doesn't depend on the resume (see programs.ts).
 //
 // This is decided by code from the checklist statuses, never by the AI:
 // - the same result always gives the same answer
@@ -50,9 +54,6 @@ export function getReadiness(result: ResumeCheckResult): Readiness {
   return remaining.length === 0 ? { state: "ready" } : { state: "notReady", remaining };
 }
 
-export function isInternshipReady(result: ResumeCheckResult): boolean {
-  return getReadiness(result).state === "ready";
-}
 // What to work on before junior year. Used by the readiness card and the
 // coach summary, so both always show the same tips.
 const BUILDING_TIPS: Record<string, string[]> = {
@@ -62,14 +63,14 @@ const BUILDING_TIPS: Record<string, string[]> = {
     "Go to a CPDI workshop to start building your skills list",
   ],
   Sophomore: [
-    "Apply to the CPDI Internship Program",
+    "Go to a CPDI career fair or employer event to meet recruiters",
     "Look for a lab, research, or project role in your major",
     "Join a club or society in your field",
   ],
 };
 
 const UNDECLARED_TIPS = [
-  "Meet with a CPDI coach to explore majors and careers",
+  "Book a career coaching appointment to explore majors and careers",
   "Get your resume into the CPDI structure now, so it's ready when you declare",
   "Try a club or workshop in a field you're considering",
 ];

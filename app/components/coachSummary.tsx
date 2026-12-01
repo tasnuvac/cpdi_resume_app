@@ -40,9 +40,9 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
     <>
       {/* 1. On-screen card */}
       <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm md:p-8 print:hidden">
-        <h2 className="text-xl font-bold text-[#1A1523]">Bring This to a CPDI Coach</h2>
+        <h2 className="text-xl font-bold text-[#1A1523]">Bring This to a CPDI Career Coach</h2>
         <p className="mt-1 text-sm text-[#9B96A8]">
-          Download your full results as easy-to-read notes for a coaching appointment. Nothing you type here is saved or sent anywhere.
+          Download your full results as easy-to-read notes for a career coaching appointment. Nothing you type here is saved or sent anywhere.
         </p>
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
@@ -80,7 +80,7 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
             onClick={() => window.print()}
             className="inline-flex items-center gap-2 rounded-full bg-[#7C5CDB] px-6 py-3 text-base font-bold text-white transition hover:bg-[#6B4CC7]"
           >
-            ⬇ Download for my coaching appointment
+            ⬇ Download for my career coaching appointment
           </button>
           <a
             href={CPDI_LINKS.bookCoaching}
@@ -88,7 +88,7 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
             rel="noopener noreferrer"
             className="inline-flex items-center rounded-full bg-[#EDE7FB] px-6 py-3 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
           >
-            Book a coaching appointment
+            Book a career coaching appointment
           </a>
         </div>
         <p className="mt-3 text-xs text-[#9B96A8]">
@@ -114,6 +114,18 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
           {summary.nextStep.map((s) => (
             <p key={s}>{s}</p>
           ))}
+        </PrintSection>
+
+        <PrintSection title="CPDI Programs You Can Apply To">
+          <p>You don&apos;t need to finish your resume first. Apply as soon as you can.</p>
+          <ul className="mt-1 space-y-1.5">
+            {summary.programs.map((p) => (
+              <li key={p.heading} className="break-inside-avoid">
+                <span className="font-bold">{p.heading}: </span>
+                {p.sentences.join(" ")} Apply at {p.href}
+              </li>
+            ))}
+          </ul>
         </PrintSection>
 
         <PrintSection title="Overview">
@@ -191,9 +203,9 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
 
         <section className="mt-4 flex items-center gap-4 border-t-2 border-black pt-3 break-inside-avoid">
           {/* eslint-disable-next-line @next/next/no-img-element -- a data URL, so Next's Image adds nothing */}
-          {qrCode && <img src={qrCode} alt="QR code to book a CPDI coaching appointment" className="h-20 w-20" />}
+          {qrCode && <img src={qrCode} alt="QR code to book a CPDI career coaching appointment" className="h-20 w-20" />}
           <div>
-            <p className="font-bold">Book a CPDI coaching appointment</p>
+            <p className="font-bold">Book a CPDI career coaching appointment</p>
             <p>Scan the code or go to {CPDI_LINKS.bookCoaching}</p>
           </div>
         </section>

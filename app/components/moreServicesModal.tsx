@@ -1,5 +1,7 @@
 "use client";
 
+import { INTERNSHIP_PROGRAM, SENIOR_RECRUITMENT_PROGRAM } from "../../lib/programs";
+
 export default function MoreServicesModal({
   onClose,
 }: {
@@ -62,16 +64,10 @@ export default function MoreServicesModal({
             audience="For freshmen & sophomores still exploring options"
             description="Pairs you with a career coach to connect your interests and strengths with possible majors and career paths."
           />
-          <ProgramCard
-            title="CPDI Internship Program"
-            audience="For students with 24+ credits, or freshmen seeking summer internships"
-            description="Get your resume submitted to CPDI's employer network, personalized internship referrals, and a letter of recommendation upon completion."
-          />
-          <ProgramCard
-            title="CPDI Senior Recruitment Program"
-            audience="For students graduating this year or within the past 6 months"
-            description="Strengthen your resume, cover letter, and LinkedIn, build interview skills, and get referred directly to employers hiring now."
-          />
+          {/* Same wording as the programs card on the results page. */}
+          {[INTERNSHIP_PROGRAM, SENIOR_RECRUITMENT_PROGRAM].map((p) => (
+            <ProgramCard key={p.id} title={p.title} audience={p.audience} description={p.description} />
+          ))}
         </div>
 
         {/* CTA */}
@@ -80,7 +76,7 @@ export default function MoreServicesModal({
             Ready to get started?
           </p>
           <p className="mt-1 text-sm text-[#EDE7FB]">
-            Register for a program or book a coaching appointment on Career
+            Register for a program or book a career coaching appointment on Career
             Connections.
           </p>
           <a

@@ -10,6 +10,7 @@
 
 import type { ResumeCheckResult } from "./resumePrompt";
 import { getBuildingTips, getReadiness } from "./readiness";
+import { getPrograms } from "./programs";
 import { FORMATTING_SELF_CHECK } from "./formattingChecklist";
 import { UNDECLARED } from "./majors";
 
@@ -17,6 +18,7 @@ export type SummaryLine = { heading: string; sentences: string[] };
 
 export type CoachSummary = {
   nextStep: string[];
+  programs: (SummaryLine & { href: string })[];
   overview: string;
   strengths: string[];
   mainSections: SummaryLine[];
@@ -52,12 +54,12 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
   if (readiness.state === "ready") {
     nextStep = [
       `Your resume meets the CPDI checklist for ${year}s in ${major}.`,
-      "Your next step is to apply to the CPDI Internship Program.",
+      "A CPDI career coach can give it a final review before you send it to employers.",
     ];
   } else if (readiness.state === "notReady") {
     const n = readiness.remaining.length;
     nextStep = [
-      `You have ${n} required ${n === 1 ? "item" : "items"} left before the CPDI Internship Program: ${list(readiness.remaining)}.`,
+      `You have ${n} required ${n === 1 ? "item" : "items"} left on your resume: ${list(readiness.remaining)}.`,
       "Finish these and check your resume again. Each one is explained below.",
     ];
   } else {
@@ -108,8 +110,16 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
       ? `You have ${requiredDone} of ${required.length} required items done for ${year} year.`
       : "These are suggestions to build on this year. Nothing here is required until junior year.";
 
+  // Programs: same list and wording as the programs card on the page.
+  const programs = getPrograms(classYear).map((p) => ({
+    heading: p.title,
+    sentences: [`${p.audience}.`, p.description],
+    href: p.href,
+  }));
+
   return {
     nextStep,
+    programs,
     overview: result.summary,
     strengths: result.strengths,
     mainSections: result.structure.filter((s) => s.core).map(sectionLine),

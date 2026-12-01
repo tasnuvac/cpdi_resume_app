@@ -5,6 +5,7 @@ import Link from "next/link";
 import ErrorModal from "../components/errorModal";
 import MoreServicesButton from "../components/moreServicesButton";
 import ReadinessCard from "../components/readinessCard";
+import ProgramsCard from "../components/programsCard";
 import CoachSummary from "../components/coachSummary";
 import ProgressCard from "../components/progressCard";
 import { encodeProgress } from "../../lib/progressCode";
@@ -99,11 +100,13 @@ export default function FeedbackPage() {
             )}
           </div>
 
-          {/* Order top to bottom: the student's next CPDI step, their
-              progress, overview, the two checklists side by side, then
-              what to do next. */}
+          {/* Order top to bottom: how the resume is doing, the CPDI
+              programs they can apply to (shown to everyone, whatever the
+              result), their progress, overview, the two checklists side
+              by side, then what to do next. */}
           <div className="mt-8 space-y-6 print:hidden">
             <ReadinessCard result={result} major={major} classYear={classYear} />
+            <ProgramsCard classYear={classYear} />
             <ProgressCard
               result={result}
               major={major}
