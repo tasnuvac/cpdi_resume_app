@@ -1,23 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+const STORAGE_KEY = "cpdi-disclaimer-agreed";
+
+// Reads "already agreed this session" from sessionStorage in a way that's
+// safe during server rendering (no storage there) and doesn't call
+// setState inside an effect, which React's lint rules flag.
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function readAgreed(): boolean {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) === "true";
+  } catch {
+    // Storage blocked (some private or school browsers): show the modal.
+    return false;
+  }
+}
 
 export default function DisclaimerModal() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const alreadyAgreed = sessionStorage.getItem("cpdi-disclaimer-agreed");
-    if (!alreadyAgreed) {
-      setIsOpen(true);
-    }
-  }, []);
+  // On the server this is true, so the modal never flashes during load.
+  const alreadyAgreed = useSyncExternalStore(subscribe, readAgreed, () => true);
+  const [justAgreed, setJustAgreed] = useState(false);
 
   function handleAgree() {
-    sessionStorage.setItem("cpdi-disclaimer-agreed", "true");
-    setIsOpen(false);
+    try {
+      sessionStorage.setItem(STORAGE_KEY, "true");
+    } catch {
+      // Storage blocked: the modal still closes for this page view.
+    }
+    setJustAgreed(true);
   }
 
-  if (!isOpen) return null;
+  if (alreadyAgreed || justAgreed) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6">

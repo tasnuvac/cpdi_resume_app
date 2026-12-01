@@ -5,9 +5,12 @@ import mammoth from "mammoth";
 // pdf-parse) expects. Without this exact order, it works locally by
 // coincidence but breaks on Vercel, since the bundler only includes files
 // it sees statically imported — this import is what makes that happen.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// Kept as require() on purpose (not import): this exact setup is what
+// was confirmed to work on Vercel, so the lint rule is switched off here
+// instead of changing how the library loads.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { CanvasFactory } = require("pdf-parse/worker");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PDFParse } = require("pdf-parse");
 
 /**

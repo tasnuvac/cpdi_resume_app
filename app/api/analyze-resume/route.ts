@@ -44,17 +44,26 @@ const MODEL_FALLBACK_CHAIN = [
 ];
 
 // Thinking (hidden reasoning) is billed and adds wait time. The schema
-// and code-made checklist do the structured work, so it's set to the
-// lowest level (3.x models can't turn it off fully).
-function getThinkingConfig(): Record<string, unknown> {
-  return { thinkingConfig: { thinkingLevel: "minimal" } };
+// and code-made checklist do the structured work, so each model gets the
+// lowest level it accepts (3.x models can't turn it off fully).
+// Some models don't accept "minimal" and reject the whole request, so
+// they're listed here with the lowest level they do accept.
+const LOWEST_THINKING_LEVEL: Record<string, string> = {
+  "gemini-3.8-flash": "low",
+};
+
+function getThinkingConfig(model: string): Record<string, unknown> {
+  return { thinkingConfig: { thinkingLevel: LOWEST_THINKING_LEVEL[model] ?? "minimal" } };
 }
 
 // Time limits, so a slow or busy model can't keep a student waiting.
-// - Each model gets 30 seconds before we move on to the next one.
+// - Each model gets up to 20 seconds (a normal check takes 3-12).
 // - The whole check gives up after 75 seconds and shows "busy, try again".
-const PER_MODEL_TIMEOUT_MS = 30 * 1000;
+// - Google rejects any limit under 10 seconds, so a model is only tried
+//   if at least 10 seconds are left.
+const PER_MODEL_TIMEOUT_MS = 20 * 1000;
 const TOTAL_TIME_LIMIT_MS = 75 * 1000;
+const MIN_MODEL_TIME_MS = 10 * 1000;
 
 // Skips a model for a while after it fails, so later checks don't wait
 // on the same failure:
@@ -159,8 +168,9 @@ export async function POST(req: Request) {
   for (const model of MODEL_FALLBACK_CHAIN) {
     // The student left the loading page: stop trying more models.
     if (req.signal.aborted) break;
-    if (Date.now() - startTime > TOTAL_TIME_LIMIT_MS) {
-      console.warn("Resume check hit the total time limit");
+    const timeLeft = TOTAL_TIME_LIMIT_MS - (Date.now() - startTime);
+    if (timeLeft < MIN_MODEL_TIME_MS) {
+      console.warn(`Stopping: ${(Math.max(0, timeLeft) / 1000).toFixed(1)}s left, not enough to try another model`);
       lastStatus = 503;
       break;
     }
@@ -170,6 +180,16 @@ export async function POST(req: Request) {
       console.log(`Skipping ${model}: in cooldown`);
       continue;
     }
+
+    const modelStart = Date.now();
+    const took = () => `${((Date.now() - modelStart) / 1000).toFixed(1)}s`;
+
+    // A hard stopwatch for this model. The SDK's own timeout applies to
+    // each attempt separately, so with a retry one model could take twice
+    // as long. This cuts the model off at its time limit, retry included.
+    const modelTimeLimit = Math.min(PER_MODEL_TIMEOUT_MS, timeLeft);
+    const stopwatch = new AbortController();
+    const timer = setTimeout(() => stopwatch.abort(), modelTimeLimit);
 
     try {
       const response = await ai.models.generateContent({
@@ -181,12 +201,15 @@ export async function POST(req: Request) {
           temperature: 0,
           seed: 42,
           maxOutputTokens: 3000,
-          abortSignal: req.signal,
-          // Never wait past the overall limit, even on the last model.
+          // Stops if the student leaves OR this model's time runs out.
+          abortSignal: AbortSignal.any([req.signal, stopwatch.signal]),
           httpOptions: {
-            timeout: Math.max(1000, Math.min(PER_MODEL_TIMEOUT_MS, TOTAL_TIME_LIMIT_MS - (Date.now() - startTime))),
+            timeout: modelTimeLimit,
+            // "Overloaded" (503) is often brief on the free tier: wait 2
+            // seconds and ask the same model once more before moving on.
+            retryOptions: { attempts: 2, initialDelay: 2, maxDelay: 2, httpStatusCodes: [503] },
           },
-          ...getThinkingConfig(),
+          ...getThinkingConfig(model),
         },
         contents: [{ role: "user", parts: [{ text: message }] }],
       });
@@ -203,7 +226,7 @@ export async function POST(req: Request) {
 
       const parsed: unknown = JSON.parse(response.text ?? "");
       if (!looksLikeAIResult(parsed)) {
-        console.error(`${model} returned JSON in the wrong shape`);
+        console.error(`${model} returned JSON in the wrong shape after ${took()}`);
         continue;
       }
       raw = parsed;
@@ -220,18 +243,20 @@ export async function POST(req: Request) {
       const isOverloaded =
         status === 503 || status === "UNAVAILABLE" || status === 504 || status === "DEADLINE_EXCEEDED";
       const isUnavailable = status === 404 || status === 403;
-      const isTimeout = e?.name === "AbortError" || /timed? ?out/i.test(e?.message ?? "");
+      const isTimeout = stopwatch.signal.aborted || e?.name === "AbortError" || /timed? ?out/i.test(e?.message ?? "");
 
       if (isRateLimited || isOverloaded || isTimeout) {
-        console.warn(`${model} ${isRateLimited ? "rate-limited" : isTimeout ? "too slow" : "overloaded"}, trying next model`);
+        console.warn(`${model} ${isRateLimited ? "rate-limited" : isTimeout ? "too slow" : "overloaded"} after ${took()}, trying next model`);
         skipModelUntil.set(model, Date.now() + BUSY_COOLDOWN_MS);
         lastStatus = isRateLimited ? 429 : 503;
       } else if (isUnavailable) {
         console.warn(`${model} not available to this API key (${status}), skipping it for an hour`);
         skipModelUntil.set(model, Date.now() + UNAVAILABLE_COOLDOWN_MS);
       } else {
-        console.error(`${model} failed:`, e?.message ?? err);
+        console.error(`${model} failed after ${took()}:`, e?.message ?? err);
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
