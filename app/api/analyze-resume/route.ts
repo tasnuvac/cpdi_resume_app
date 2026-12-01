@@ -289,7 +289,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = finalizeResult(raw, mode, checklist);
+  const result = finalizeResult(raw, mode, checklist, contact);
 
   if (process.env.NODE_ENV === "development") {
     devCache.set(cacheKey, result);
