@@ -17,7 +17,9 @@ import type { ResumeCheckResult } from "./resumePrompt";
 // rename, or remove an entry, or old codes will decode to the wrong
 // thing. New majors go at the end. These are kept separate from
 // majors.ts on purpose, so the dropdown can be reordered freely.
-const CODE_VERSION = 1;
+// Version 2 added checklist item C9 (STEM technologies). Version 1 codes
+// that students already have still decode; they just have no C9.
+const CODE_VERSION = 2;
 const CLASS_YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
 const MAJORS = [
   "Undeclared / Pre-major",
@@ -86,7 +88,8 @@ const MAJORS = [
   "Early Childhood Education",
 ];
 const STRUCTURE_IDS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"];
-const CHECKLIST_IDS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"];
+const CHECKLIST_IDS_V1 = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"];
+const CHECKLIST_IDS = [...CHECKLIST_IDS_V1, "C9"];
 
 // Each status is stored as a number 0-3.
 const STRUCTURE_STATUSES = ["present", "fix", "missing", "notIncluded"] as const;
@@ -111,20 +114,33 @@ export type ProgressSnapshot = {
 };
 
 // ------------------------------------------------------------------
-// Encoding: 62 bits of data + a 13-bit checksum = 75 bits = 15 letters
+// Encoding: always 75 bits = 15 letters, so codes look the same
 // ------------------------------------------------------------------
+// Version 1: 62 bits of data + 13-bit checksum (8 checklist items)
+// Version 2: 64 bits of data + 11-bit checksum (9 checklist items)
+// The version number is always the first 3 bits, so the decoder reads
+// it first and then knows which layout to use. Version 2 gave 2 bits of
+// checksum to C9 to keep codes the same length: a typo is still caught
+// about 2,000 times out of 2,001.
+//
 // Letters that can't be mixed up when typed: no I, L, O, or U.
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const DATA_BITS = BigInt(62);
-const CHECK_BITS = BigInt(13);
+const TOTAL_BITS = 75;
 const CODE_LENGTH = 15;
 
+const LAYOUTS: Record<number, { dataBits: number; checkBits: number; checklistIds: string[] }> = {
+  1: { dataBits: 62, checkBits: 13, checklistIds: CHECKLIST_IDS_V1 },
+  2: { dataBits: 64, checkBits: 11, checklistIds: CHECKLIST_IDS },
+};
+
 // Catches typos: if any letter is changed, the checksum won't match.
-function checksum(data: bigint): bigint {
+// 8191 and 2039 are primes that fit in 13 and 11 bits.
+function checksum(data: bigint, checkBits: number): bigint {
+  const modulus = BigInt(checkBits === 13 ? 8191 : 2039);
   let h = BigInt(0x2a5);
   let rest = data;
   for (let i = 0; i < 13; i++) {
-    h = (h * BigInt(31) + (rest & BigInt(0x1f))) % BigInt(8191);
+    h = (h * BigInt(31) + (rest & BigInt(0x1f))) % modulus;
     rest >>= BigInt(5);
   }
   return h;
@@ -165,7 +181,8 @@ export function encodeProgress(result: ResumeCheckResult, major: string, classYe
     put(status ? CHECKLIST_STATUSES.indexOf(status) : 0, 2);
   }
 
-  const full = (data << CHECK_BITS) | checksum(data);
+  const { checkBits } = LAYOUTS[CODE_VERSION];
+  const full = (data << BigInt(checkBits)) | checksum(data, checkBits);
 
   let letters = "";
   let rest = full;
@@ -195,17 +212,23 @@ export function decodeProgress(code: string): ProgressSnapshot | null {
     full = (full << BigInt(5)) | BigInt(value);
   }
 
-  const data = full >> CHECK_BITS;
-  if (checksum(data) !== (full & ((BigInt(1) << CHECK_BITS) - BigInt(1)))) return null;
+  // The version is always the first 3 bits; it picks the layout.
+  const version = Number(full >> BigInt(TOTAL_BITS - 3));
+  const layout = LAYOUTS[version];
+  if (!layout) return null;
+
+  const checkBits = BigInt(layout.checkBits);
+  const data = full >> checkBits;
+  if (checksum(data, layout.checkBits) !== (full & ((BigInt(1) << checkBits) - BigInt(1)))) return null;
 
   // Reads the values back out in the same order they were written.
-  let bitsLeft = DATA_BITS;
+  let bitsLeft = BigInt(layout.dataBits);
   const take = (bits: number) => {
     bitsLeft -= BigInt(bits);
     return Number((data >> bitsLeft) & ((BigInt(1) << BigInt(bits)) - BigInt(1)));
   };
 
-  if (take(3) !== CODE_VERSION) return null;
+  take(3); // the version, already read above
   const classYear = CLASS_YEARS[take(2)];
   const major = MAJORS[take(7)];
   const stored = new Date(EPOCH + take(12) * DAY_MS);
@@ -219,7 +242,7 @@ export function decodeProgress(code: string): ProgressSnapshot | null {
   if (!skills) return null;
 
   const checklist: ProgressSnapshot["checklist"] = {};
-  for (const id of CHECKLIST_IDS) checklist[id] = CHECKLIST_STATUSES[take(2)];
+  for (const id of layout.checklistIds) checklist[id] = CHECKLIST_STATUSES[take(2)];
 
   return { classYear, major, date, structure, skills, checklist };
 }

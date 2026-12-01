@@ -10,6 +10,21 @@ export type MajorGroup = {
   majors: string[];
 };
 
+// Schools whose majors count as STEM. STEM students get one extra
+// checklist item (C9): every technology in their skills section should be
+// backed up by a project, job, or class on the resume.
+// Decided by CPDI (Dec 1): Grove School of Engineering, Spitzer School of
+// Architecture, and the Division of Science and Sophie Davis.
+const STEM_SCHOOLS = [
+  "Grove School of Engineering",
+  "Spitzer School of Architecture",
+  "Division of Science and Sophie Davis",
+];
+
+export function isStemMajor(major: string): boolean {
+  return MAJOR_GROUPS.some((g) => STEM_SCHOOLS.includes(g.school) && g.majors.includes(major));
+}
+
 export const MAJOR_GROUPS: MajorGroup[] = [
   {
     school: "Grove School of Engineering",

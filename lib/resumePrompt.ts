@@ -18,7 +18,7 @@
 // like numbered questions on an exam.
 
 import { MAJOR_REQUIREMENTS, type MajorRequirement } from "./majorRequirements";
-import { UNDECLARED } from "./majors";
+import { UNDECLARED, isStemMajor } from "./majors";
 
 export const MIN_RESUME_WORDS = 100;
 
@@ -52,7 +52,7 @@ const STRUCTURE_IDS = STRUCTURE_SECTIONS.map((s) => s.id);
 // Major checklist items. Each ID means the same thing for every major
 // (C1 is always "keywords", C2 always "applied experience"), only the
 // details change. Not every student gets every item.
-export const CHECKLIST_IDS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"] as const;
+export const CHECKLIST_IDS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"] as const;
 export type ChecklistId = (typeof CHECKLIST_IDS)[number];
 
 export type ChecklistItem = {
@@ -91,7 +91,7 @@ const YEAR_RULES: Record<string, { mode: Mode; suggestions: string }> = {
 // Builds the checklist for one student. Required items only exist for
 // juniors and seniors; freshmen and sophomores get the same items as
 // suggestions so they can see what's coming.
-export function buildChecklist(req: MajorRequirement, classYear: string): ChecklistItem[] {
+export function buildChecklist(req: MajorRequirement, classYear: string, major: string): ChecklistItem[] {
   const isUpper = YEAR_RULES[classYear]?.mode === "REQUIRED";
   const isSenior = classYear === "Senior";
   const items: ChecklistItem[] = [
@@ -156,6 +156,19 @@ export function buildChecklist(req: MajorRequirement, classYear: string): Checkl
       required: false,
     }
   );
+
+  // STEM majors only. A suggestion, never required: a gap here is a
+  // "double-check this", not something that holds the student back.
+  if (isStemMajor(major)) {
+    items.push({
+      id: "C9",
+      label: "Technologies backed up by your projects or classes",
+      detail:
+        "Every technology in the skills section (programming languages, software, tools, lab techniques) also appears in a project, experience entry, or relevant coursework that shows the student used it. " +
+        "\"present\" if every one is backed up. \"suggest\" if any is not: name those technologies, say to show where they were used in a project or class, and to be ready to talk about each one in an interview",
+      required: false,
+    });
+  }
 
   return items;
 }
@@ -275,7 +288,7 @@ export function buildUserMessage(params: {
     req = intendedMajor ? MAJOR_REQUIREMENTS[intendedMajor] : undefined;
     if (req) {
       // At most 3 suggestions from the intended major, never required.
-      checklist = buildChecklist(req, classYear)
+      checklist = buildChecklist(req, classYear, intendedMajor ?? major)
         .filter((i) => i.id === "C1" || i.id === "C2" || i.id === "C7")
         .map((i) => ({ ...i, required: false }));
       note = `Undeclared, intended major: ${intendedMajor}. Check structure first.`;
@@ -284,7 +297,7 @@ export function buildUserMessage(params: {
     }
   } else {
     req = MAJOR_REQUIREMENTS[major];
-    if (req) checklist = buildChecklist(req, classYear);
+    if (req) checklist = buildChecklist(req, classYear, major);
     else note = "No major requirements on file. Check structure only.";
   }
 
@@ -345,7 +358,7 @@ export const RESPONSE_SCHEMA = {
     },
     majorChecklist: {
       type: "array",
-      maxItems: 8,
+      maxItems: 9,
       items: {
         type: "object",
         properties: {
