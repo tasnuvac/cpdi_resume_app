@@ -66,6 +66,12 @@ export default function DisclaimerModal() {
           <li className="flex gap-3">
             <span className="text-[#7C5CDB]">•</span>
             <span>
+              To help us improve this tool, we may collect a copy of your resume and the feedback results it generates.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-[#7C5CDB]">•</span>
+            <span>
               New to resumes, or is this your first draft? Check out the{" "}
               <a
                 href="/resume-guide.pdf"

@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { extractTextFromFile } from "../../../lib/extractText";
 import { MAJOR_REQUIREMENTS } from "../../../lib/majorRequirements";
 import { CLASS_YEARS, UNDECLARED } from "../../../lib/majors";
@@ -14,6 +14,7 @@ import {
   type AIResult,
   type ResumeCheckResult,
 } from "../../../lib/resumePrompt";
+import { isPromptTuningEmailOn, sendPromptTuningCopy } from "../../../lib/promptTuningEmail";
 
 // Runs one resume check. Steps, in order:
 // 1. Check the form inputs and the file (code only, no AI)
@@ -293,6 +294,27 @@ export async function POST(req: Request) {
 
   if (process.env.NODE_ENV === "development") {
     devCache.set(cacheKey, result);
+  }
+
+  // TEMPORARY prompt-tuning copy to CPDI (see lib/promptTuningEmail.ts).
+  // Off unless ENABLE_PROMPT_TUNING_EMAIL=true. Sent with after(), so it
+  // runs once the student already has their results and never slows the
+  // page down. The file is read now, while the request is still open.
+  if (isPromptTuningEmailOn()) {
+    const fileBytes = await resumeFile.arrayBuffer();
+    const seconds = (Date.now() - startTime) / 1000;
+    after(() =>
+      sendPromptTuningCopy({
+        result,
+        major,
+        classYear,
+        intendedMajor: intendedMajor || undefined,
+        modelUsed,
+        seconds,
+        fileName: resumeFile.name,
+        fileBytes,
+      })
+    );
   }
 
   return NextResponse.json(result);

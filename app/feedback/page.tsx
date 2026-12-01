@@ -129,10 +129,11 @@ export default function FeedbackPage() {
 
           {/* "Feedback" tab on the left edge: students rate the tool and
               CPDI gets an email. Shown only once there are results, since
-              that's when a student has used the tool. Left out of the
-              coach summary download. */}
+              that's when a student has used the tool. The progress code is
+              sent with the rating so the email can show what this check
+              found. Left out of the coach summary download. */}
           <div className="print:hidden">
-            <FeedbackTab />
+            <FeedbackTab progressCode={progressCode} />
           </div>
 
           <CoachSummary

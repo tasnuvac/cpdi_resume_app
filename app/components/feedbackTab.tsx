@@ -10,7 +10,10 @@ const SMILEYS = [
   { rating: 5, emoji: "😄" },
 ];
 
-export default function FeedbackTab() {
+// progressCode: this check's results in code form (no resume text, no
+// name). Sent with the rating so CPDI can see what the student was
+// shown when they rated the tool.
+export default function FeedbackTab({ progressCode }: { progressCode?: string | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
@@ -28,7 +31,7 @@ export default function FeedbackTab() {
       const res = await fetch("/api/submit-app-feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, comment }),
+        body: JSON.stringify({ rating, comment, progressCode }),
       });
 
       if (!res.ok) {
