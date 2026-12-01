@@ -1,5 +1,6 @@
 import Image from "next/image";
 import DisclaimerModal from "./components/disclaimerModal";
+import { CPDI_LINKS } from "../lib/cpdiLinks";
 
 export default function LandingPage() {
   return (
@@ -9,7 +10,7 @@ export default function LandingPage() {
         {/* Career Connections link */}
         <div className="flex justify-center">
           <a
-            href="https://ccny-csm.symplicity.com/"
+            href={CPDI_LINKS.careerConnections}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB]"

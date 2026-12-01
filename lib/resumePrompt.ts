@@ -113,7 +113,8 @@ export function buildChecklist(req: MajorRequirement, classYear: string, major: 
       id: "C3",
       label: "Strong action verbs and results in your bullets",
       detail:
-        "Experience and project bullets each start with a strong action verb (built, led, analyzed, designed), not weak openers like \"helped with\", \"worked on\", or \"responsible for\", and show numbers or outcomes",
+        "Check every experience, project, and leadership bullet. Each should start with a strong action verb (built, led, analyzed, designed) and show numbers or outcomes. " +
+        "\"present\" only if no bullet starts with a weak opener such as \"assisted\", \"helped\", \"supported\", \"worked on\", or \"responsible for\". Otherwise quote the weakest bullet's opening words and name the entry it's in",
       required: isUpper,
     },
   ];
@@ -127,12 +128,28 @@ export function buildChecklist(req: MajorRequirement, classYear: string, major: 
     });
   }
 
-  if (classYear !== "Freshman") {
+  // High school content: fine for freshmen (not checked) and sophomores
+  // (a heads-up only). From junior year it's required: none at all.
+  // Awards, honors, and certifications earned in high school are always
+  // fine, at every year (decided by CPDI, Dec 1).
+  const HS_EXCEPTION =
+    "Awards, honors, scholarships, and certifications earned in high school are always fine and never count as high school content. " +
+    "Count something as high school content only if the resume names a high school, says high school, or dates it clearly before college";
+  if (classYear === "Sophomore") {
+    items.push({
+      id: "C5",
+      label: "High school content (fine until junior year)",
+      detail:
+        `High school activities, jobs, clubs, or projects are fine for a sophomore. "present" if there are none. "suggest" if there are: name them, say they're fine for now, and to replace them with college experience by junior year. ${HS_EXCEPTION}`,
+      required: false,
+    });
+  } else if (isUpper) {
     items.push({
       id: "C5",
       label: "No high school content",
-      detail: "No high school activities, jobs, or awards",
-      required: isUpper,
+      detail:
+        `No high school activities, jobs, clubs, or projects. If there are any, "missing": name them and say to replace them with college experience. If you can't tell whether an item is from high school, use "present" and say to remove it if it is. ${HS_EXCEPTION}`,
+      required: true,
     });
   }
 
@@ -184,7 +201,7 @@ PLACEHOLDERS: before you see the resume, code replaces the student's name, email
 
 CPDI STRUCTURE, in this order, with IDs:
 S1 Header: full name, City and State, professional email, phone, LinkedIn URL.
-S2 Branding statement: 1-3 sentences that name the major, the kind of role sought, and the skills employers in that field want. When S2 is "missing" or "fix", end the note with one example the student could adapt, starting with "For example:". Build the example only from the major and skills this resume already shows.
+S2 Branding statement: 1-3 sentences that name the major, the kind of role sought, and the skills employers in that field want. When S2 is "missing" or "fix", end the note with one example the student could adapt, starting with "For example:". Build the example only from the major and from skills that a project, job, or class on this resume backs up.
 S3 Education: degree and major, The City College of New York, expected graduation month and year. GPA only if 3.0 or higher.
 S4 Relevant Coursework: courses in the major.
 S5 Qualifications: a skills section, Key Skills, Core Qualities, Languages. The skills section label must match the SKILLS LABEL.
@@ -195,6 +212,7 @@ S9 Affiliations (optional). S10 Honors/Awards (optional).
 
 STATUS RULES:
 - structure: return exactly one entry for each ID S1 to S10. "present", "fix" (present but needs a format change), "missing" (S1-S5 only), or "notIncluded" (S6-S10 when absent).
+- skillsSection: quote the exact heading the resume uses for its skills section in the note. Compare it word for word with the SKILLS LABEL; "correct" only if they match.
 - majorChecklist: return exactly one entry for each ID in the CHECKLIST, no others. "missing" only for items marked [REQUIRED]; every other item is "present" or "suggest".
 
 PERSONALIZE (this is what makes the feedback useful):
@@ -233,12 +251,20 @@ export type ContactInfo = {
   hasOtherLink: boolean;
 };
 
-export function redactContactInfo(text: string): { redacted: string; contact: ContactInfo } {
+// links: URLs behind clickable text (from extractText). A header that
+// shows only the words "LinkedIn | GitHub" still has those links; they're
+// just not in the visible text. Links are only used to detect what's
+// there, never sent to the AI.
+export function redactContactInfo(
+  text: string,
+  links: string[] = []
+): { redacted: string; contact: ContactInfo } {
+  const linkHas = (pattern: RegExp) => links.some((l) => pattern.test(l));
   const contact: ContactInfo = {
-    hasEmail: EMAIL.test(text),
-    hasPhone: PHONE.test(text),
-    hasLinkedIn: LINKEDIN.test(text),
-    hasGitHub: GITHUB.test(text),
+    hasEmail: EMAIL.test(text) || linkHas(/^mailto:/i),
+    hasPhone: PHONE.test(text) || linkHas(/^tel:/i),
+    hasLinkedIn: LINKEDIN.test(text) || linkHas(/linkedin\.com\//i),
+    hasGitHub: GITHUB.test(text) || linkHas(/github\.com\//i),
     hasOtherLink: false,
   };
   let redacted = text
@@ -273,7 +299,7 @@ export function buildUserMessage(params: {
   intendedMajor?: string;
   resumeText: string; // already redacted
   contact: ContactInfo;
-}): { message: string; mode: Mode; checklist: ChecklistItem[] } {
+}): { message: string; mode: Mode; checklist: ChecklistItem[]; skillsLabel?: string } {
   const { major, classYear, intendedMajor, resumeText, contact } = params;
   const isUndeclared = major === UNDECLARED;
   const year = YEAR_RULES[classYear];
@@ -309,7 +335,7 @@ export function buildUserMessage(params: {
 CLASS YEAR: ${classYear}
 CHECK MODE: ${mode}
 SUGGESTIONS FOR THIS YEAR: ${year?.suggestions ?? ""}
-HEADER DETECTED BY CODE: email ${yn(contact.hasEmail)}, phone ${yn(contact.hasPhone)}, LinkedIn ${yn(contact.hasLinkedIn)}, GitHub ${yn(contact.hasGitHub)}, other link ${yn(contact.hasOtherLink)}. The name and contact details appear as placeholders like [NAME] and [EMAIL].
+HEADER DETECTED BY CODE: email ${yn(contact.hasEmail)}, phone ${yn(contact.hasPhone)}, LinkedIn ${yn(contact.hasLinkedIn)}, GitHub ${yn(contact.hasGitHub)}, other link ${yn(contact.hasOtherLink)}. "yes" means it's on the resume, even when the resume only shows a word like "GitHub" (it's a clickable link). The name and contact details appear as placeholders like [NAME] and [EMAIL].
 SKILLS LABEL: ${req?.skillsLabel ?? "any clear skills label"}
 
 CHECKLIST:
@@ -319,7 +345,7 @@ ${checklistText}
 ${resumeText}
 </resume>`;
 
-  return { message, mode, checklist };
+  return { message, mode, checklist, skillsLabel: req?.skillsLabel };
 }
 
 function yn(b: boolean) {
@@ -435,8 +461,16 @@ export function finalizeResult(
   raw: AIResult,
   mode: Mode,
   checklist: ChecklistItem[],
-  contact: ContactInfo
+  context: {
+    contact: ContactInfo;
+    // The redacted resume text and this major's skills label, so code can
+    // check the skills heading itself.
+    resumeText: string;
+    skillsLabel?: string;
+    major: string;
+  }
 ): ResumeCheckResult {
+  const { contact } = context;
   const structureById = firstById(raw.structure);
   const checklistById = firstById(raw.majorChecklist);
 
@@ -445,7 +479,9 @@ export function finalizeResult(
     let status: StructureStatus = got?.status ?? (section.core ? "missing" : "notIncluded");
     if (section.core && status === "notIncluded") status = "missing";
     if (!section.core && status === "missing") status = "notIncluded";
-    const note = got?.note ?? (section.core ? "Couldn't find this section. Make sure it has a clear heading." : "");
+    const note = cleanPlaceholders(
+      got?.note ?? (section.core ? "Couldn't find this section. Make sure it has a clear heading." : "")
+    );
     return { id: section.id, label: section.label, core: section.core, status, note };
   });
 
@@ -455,7 +491,9 @@ export function finalizeResult(
     // matches the readiness card), anything else as a suggestion.
     let status: ChecklistStatus = got?.status ?? (item.required ? "missing" : "suggest");
     if (!item.required && status === "missing") status = "suggest";
-    let note = got?.note ?? (item.required ? "We couldn't confirm this one. Check it with a CPDI career coach." : "");
+    let note = cleanPlaceholders(
+      got?.note ?? (item.required ? "We couldn't confirm this one. Check it with a CPDI career coach." : "")
+    );
 
     // C4 (GitHub link) is decided by code, not the AI. Code found the link
     // before replacing it with [GITHUB], so it knows for sure. The AI can
@@ -472,13 +510,68 @@ export function finalizeResult(
   // it's dropped instead of shown.
   const nextSteps = (raw.nextSteps ?? []).filter((step) => !mentionsPlaceholder(step));
 
-  return { ...raw, strengths: raw.strengths ?? [], nextSteps, mode, structure, majorChecklist };
+  return {
+    ...raw,
+    summary: cleanPlaceholders(raw.summary),
+    strengths: (raw.strengths ?? []).map(cleanPlaceholders),
+    skillsSection: checkSkillsHeading(
+      { status: raw.skillsSection.status, note: cleanPlaceholders(raw.skillsSection.note) },
+      context
+    ),
+    nextSteps,
+    mode,
+    structure,
+    majorChecklist,
+  };
 }
 
 const PLACEHOLDER = /\[(NAME|EMAIL|PHONE|LINKEDIN|GITHUB|LINK)\]/i;
 
 function mentionsPlaceholder(text: string): boolean {
   return PLACEHOLDER.test(text);
+}
+
+// The AI sometimes writes a placeholder into its own wording ("Add your
+// [GITHUB] link"). Students never see placeholders on their resume, so
+// any left in a note are swapped for plain words.
+const PLACEHOLDER_WORDS: Record<string, string> = {
+  NAME: "name",
+  EMAIL: "email",
+  PHONE: "phone number",
+  LINKEDIN: "LinkedIn",
+  GITHUB: "GitHub",
+  LINK: "link",
+};
+
+function cleanPlaceholders(text: string): string {
+  return text.replace(/\[(NAME|EMAIL|PHONE|LINKEDIN|GITHUB|LINK)\]/gi, (_, key: string) => PLACEHOLDER_WORDS[key.toUpperCase()]);
+}
+
+// The skills heading is checked by code for majors with a fixed heading
+// ("Technical Skills" or "Lab Skills"), because the AI can report the
+// heading it expects instead of the one the resume uses. Code looks for a
+// line that starts with that exact heading. ("Key Skills first" majors
+// are about order, not one heading, so the AI's answer stands for them.)
+function checkSkillsHeading(
+  section: ResumeCheckResult["skillsSection"],
+  context: { resumeText: string; skillsLabel?: string; major: string }
+): ResumeCheckResult["skillsSection"] {
+  const label = context.skillsLabel;
+  if (label !== "Technical Skills" && label !== "Lab Skills") return section;
+
+  const headingLine = new RegExp(`^\\s*${label}\\s*(:|$)`, "im");
+  const found = headingLine.test(context.resumeText);
+
+  if (found && section.status !== "correct") {
+    return { status: "correct", note: `Your skills heading is "${label}", which is right for ${context.major}.` };
+  }
+  if (!found && section.status === "correct") {
+    return {
+      status: "wrongLabel",
+      note: `Name your skills heading "${label}". That's the heading CPDI and ${context.major} employers expect.`,
+    };
+  }
+  return section;
 }
 
 // Keeps the first entry for each ID if the AI repeats one.

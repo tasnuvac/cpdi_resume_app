@@ -1,6 +1,7 @@
 "use client";
 
 import { INTERNSHIP_PROGRAM, SENIOR_RECRUITMENT_PROGRAM } from "../../lib/programs";
+import { CPDI_LINKS } from "../../lib/cpdiLinks";
 
 export default function MoreServicesModal({
   onClose,
@@ -80,7 +81,7 @@ export default function MoreServicesModal({
             Connections.
           </p>
           <a
-            href="https://ccny-csm.symplicity.com/students/"
+            href={CPDI_LINKS.careerConnections}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#F3EFFC]"

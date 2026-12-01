@@ -8,6 +8,7 @@ import { useResumeContext } from "../context/ResumeContext";
 import MoreServicesButton from "../components/moreServicesButton";
 import ProgressCodeField from "../components/progressCodeField";
 import { MAJOR_GROUPS, CLASS_YEARS, UNDECLARED } from "../../lib/majors";
+import { CPDI_LINKS } from "../../lib/cpdiLinks";
 
 export default function OptimizePage() {
   const {
@@ -67,7 +68,7 @@ export default function OptimizePage() {
         <div className="flex justify-self-end gap-3">
           <MoreServicesButton />
           <a
-            href="https://ccny-csm.symplicity.com/"
+            href={CPDI_LINKS.careerConnections}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"

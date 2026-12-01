@@ -13,26 +13,41 @@ const { CanvasFactory } = require("pdf-parse/worker");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PDFParse } = require("pdf-parse");
 
+export type ExtractedResume = {
+  text: string;
+  // Web addresses behind clickable text. A header that shows only the
+  // words "LinkedIn | GitHub" has the real URLs hidden in the file's
+  // links, not in its text, so they're collected separately. Used only
+  // to detect which contact links exist; they're never sent to the AI.
+  links: string[];
+};
+
 /**
- * Extracts plain text from an uploaded PDF or DOCX File.
+ * Extracts plain text, plus the URLs of any clickable links, from an
+ * uploaded PDF or DOCX File.
  * Throws if the file type isn't supported or extraction fails.
  */
-export async function extractTextFromFile(file: File): Promise<string> {
+export async function extractTextFromFile(file: File): Promise<ExtractedResume> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
   const fileName = file.name.toLowerCase();
 
   if (fileName.endsWith(".docx")) {
-    const result = await mammoth.extractRawText({ buffer });
-    return result.value.trim();
+    const [raw, html] = await Promise.all([
+      mammoth.extractRawText({ buffer }),
+      // Only used to find link addresses (href="...").
+      mammoth.convertToHtml({ buffer }),
+    ]);
+    const links = [...html.value.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    return { text: raw.value.trim(), links };
   }
 
   if (fileName.endsWith(".pdf")) {
     const parser = new PDFParse({ data: buffer, CanvasFactory });
     try {
       const result = await parser.getText();
-      return result.text.trim();
+      return { text: result.text.trim(), links: await getPdfLinks(parser) };
     } finally {
       await parser.destroy();
     }
@@ -41,4 +56,17 @@ export async function extractTextFromFile(file: File): Promise<string> {
   throw new Error(
     `Unsupported file type: ${file.name}. Only PDF and DOCX are supported.`
   );
+}
+
+// Reads the link annotations on every page. If this fails for an unusual
+// PDF, the check still runs; it just can't see hidden links.
+async function getPdfLinks(parser: { getInfo: (p: object) => Promise<unknown> }): Promise<string[]> {
+  try {
+    const info = (await parser.getInfo({ parsePageInfo: true })) as {
+      pages?: { links?: { url?: string }[] }[];
+    };
+    return (info.pages ?? []).flatMap((page) => (page.links ?? []).map((l) => l.url ?? "")).filter(Boolean);
+  } catch {
+    return [];
+  }
 }

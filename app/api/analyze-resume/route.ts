@@ -80,8 +80,9 @@ export async function POST(req: Request) {
 
   // ---- 2. Text ---------------------------------------------------------
   let resumeText: string;
+  let resumeLinks: string[];
   try {
-    resumeText = await extractTextFromFile(resumeFile);
+    ({ text: resumeText, links: resumeLinks } = await extractTextFromFile(resumeFile));
   } catch (err) {
     console.error("File extraction error:", err);
     return errorResponse(
@@ -101,8 +102,8 @@ export async function POST(req: Request) {
   }
 
   // ---- 4. Remove contact info, build the prompt -----------------------
-  const { redacted, contact } = redactContactInfo(resumeText);
-  const { message, mode, checklist } = buildUserMessage({
+  const { redacted, contact } = redactContactInfo(resumeText, resumeLinks);
+  const { message, mode, checklist, skillsLabel } = buildUserMessage({
     major,
     classYear,
     intendedMajor: intendedMajor || undefined,
@@ -158,7 +159,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = finalizeResult(raw, mode, checklist, contact);
+  const result = finalizeResult(raw, mode, checklist, { contact, resumeText: redacted, skillsLabel, major: intendedMajor || major });
 
   if (process.env.NODE_ENV === "development") {
     devCache.set(cacheKey, result);
