@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
+// Emails a student's rating and comment about the app to CPDI.
+// The sender name and subject say which tool it came from, so CPDI can
+// tell resume check feedback apart from cover letter feedback once both
+// tools send to the same inbox.
+const TOOL_NAME = "CPDI Resume Readiness Check";
+
 let resend: Resend | null = null;
 function getResendClient() {
   if (!resend) {
@@ -33,11 +39,11 @@ export async function POST(req: Request) {
     const label = SMILEY_LABELS[rating] ?? "Unknown";
 
     await getResendClient().emails.send({
-      from: "CPDI Cover Letter Optimizer <onboarding@resend.dev>",
+      from: `${TOOL_NAME} <onboarding@resend.dev>`,
       to: process.env.CPDI_FEEDBACK_EMAIL!,
-      subject: `App Feedback — ${label} (${rating}/5)`,
+      subject: `Resume Check Feedback — ${label} (${rating}/5)`,
       html: `
-        <h2>Student App Feedback</h2>
+        <h2>Student Feedback: ${TOOL_NAME}</h2>
         <p><strong>Rating:</strong> ${rating}/5 (${label})</p>
         ${
           comment
