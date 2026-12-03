@@ -159,7 +159,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = finalizeResult(raw, mode, checklist, { contact, resumeText: redacted, skillsLabel, major: intendedMajor || major });
+  const result = finalizeResult(raw, mode, checklist, { contact, resumeText: redacted, skillsLabel, major: intendedMajor || major, classYear });
 
   if (process.env.NODE_ENV === "development") {
     devCache.set(cacheKey, result);

@@ -19,6 +19,9 @@ export type CpdiProgram = {
   title: string;
   audience: string;
   description: string;
+  // Shown next to the button: the button opens the sign-in page, so
+  // students also need to know to log in and apply there (CPDI, Dec 2).
+  howToApply: string;
   actionLabel: string;
   href: string;
 };
@@ -30,6 +33,7 @@ export const INTERNSHIP_PROGRAM: CpdiProgram = {
   description:
     "Apply as soon as you can. Applying doesn't depend on your resume, so you don't need to finish your resume fixes first. " +
     "The program submits your resume to CPDI's employer network, gives you personalized internship referrals, and a letter of recommendation when you complete it.",
+  howToApply: "Log into your CCNY Career Connections account to apply.",
   actionLabel: "Apply to the Internship Program",
   href: CPDI_LINKS.internshipProgram,
 };
@@ -41,6 +45,7 @@ export const SENIOR_RECRUITMENT_PROGRAM: CpdiProgram = {
   description:
     "Apply now if you're an upper junior or above. " +
     "Strengthen your resume, cover letter, and LinkedIn, build interview skills, and get referred directly to employers hiring now.",
+  howToApply: "Log into your CCNY Career Connections account to apply.",
   actionLabel: "Apply to Senior Recruitment",
   href: CPDI_LINKS.seniorRecruitment,
 };

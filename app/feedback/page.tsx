@@ -6,9 +6,10 @@ import ErrorModal from "../components/errorModal";
 import MoreServicesButton from "../components/moreServicesButton";
 import ReadinessCard from "../components/readinessCard";
 import ProgramsCard from "../components/programsCard";
+import RecruitingTimelineCard from "../components/recruitingTimelineCard";
 import FeedbackTab from "../components/feedbackTab";
 import CoachSummary from "../components/coachSummary";
-import ProgressCard from "../components/progressCard";
+import ProgressCard, { ProgressCodeChip } from "../components/progressCard";
 import { encodeProgress } from "../../lib/progressCode";
 import { CPDI_LINKS } from "../../lib/cpdiLinks";
 import { USE_MOCK_RESULTS } from "../../lib/mockResult";
@@ -100,21 +101,20 @@ export default function FeedbackPage() {
               </span>
             )}
           </div>
+          <div className="print:hidden">
+            <ProgressCodeChip code={progressCode} />
+          </div>
 
-          {/* Order top to bottom: how the resume is doing, the CPDI
-              programs they can apply to (shown to everyone, whatever the
-              result), their progress, overview, the two checklists side
-              by side, then what to do next. */}
+          {/* Order top to bottom (CPDI, Dec 3): when recruiters hire, what
+              to build or fix this year, the CPDI programs they can apply to
+              (shown to everyone, whatever the result), what improved since
+              last time (only with an earlier code), overview, the two
+              checklists side by side, then what to do next. */}
           <div className="mt-8 space-y-6 print:hidden">
+            <RecruitingTimelineCard classYear={classYear} />
             <ReadinessCard result={result} major={major} classYear={classYear} />
             <ProgramsCard classYear={classYear} />
-            <ProgressCard
-              result={result}
-              major={major}
-              classYear={classYear}
-              code={progressCode}
-              previousCode={previousCode}
-            />
+            <ProgressCard result={result} major={major} classYear={classYear} previousCode={previousCode} />
             <SummaryCard result={result} />
 
             <div className="grid gap-6 md:grid-cols-2">

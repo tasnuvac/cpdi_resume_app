@@ -9,6 +9,7 @@
 // built, so majorRequirements.ts still never reaches students' browsers.
 
 import type { ChecklistItem, ChecklistStatus, ResumeCheckResult, StructureStatus } from "./resumePrompt";
+import { brandingStatementApplies } from "./majors";
 
 // ------------------------------------------------------------------
 // Helpers (labels copied from resumePrompt.ts so this file stays
@@ -366,6 +367,13 @@ export const USE_MOCK_RESULTS = false;
 export const UPPER_YEAR_SCENARIO: "ready" | "notReady" = "ready";
 
 export function getMockResult(classYear: string): ResumeCheckResult {
+  const mock = pickMock(classYear);
+  // Same rule as real checks: the branding statement is seniors only.
+  if (brandingStatementApplies(classYear)) return mock;
+  return { ...mock, structure: mock.structure.filter((s) => s.id !== "S2") };
+}
+
+function pickMock(classYear: string): ResumeCheckResult {
   const ready = UPPER_YEAR_SCENARIO === "ready";
   switch (classYear) {
     case "Senior":

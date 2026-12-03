@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import type { ResumeCheckResult } from "../../lib/resumePrompt";
 import { buildCoachSummary, type SummaryLine } from "../../lib/coachSummary";
 import { CPDI_LINKS } from "../../lib/cpdiLinks";
+import { RECRUITING_TIMELINE, getTimelineMessage } from "../../lib/recruitingTimeline";
 
 // The coach-ready summary. Two parts:
 // 1. A card on the results page (hidden when printing) where the student
@@ -123,6 +124,21 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
               <li key={p.heading} className="break-inside-avoid">
                 <span className="font-bold">{p.heading}: </span>
                 {p.sentences.join(" ")} Apply at {p.href}
+              </li>
+            ))}
+          </ul>
+        </PrintSection>
+
+        <PrintSection title="When Recruiters Hire">
+          <p className="font-bold">{getTimelineMessage(classYear)}</p>
+          <ul className="mt-1 space-y-1">
+            {RECRUITING_TIMELINE.map((stage) => (
+              <li key={stage.year} className="break-inside-avoid">
+                <span className="font-bold">
+                  {stage.when}
+                  {stage.year === classYear ? " (you are here)" : ""}:{" "}
+                </span>
+                {stage.what}
               </li>
             ))}
           </ul>

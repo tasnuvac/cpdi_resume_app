@@ -67,7 +67,7 @@ export default function MoreServicesModal({
           />
           {/* Same wording as the programs card on the results page. */}
           {[INTERNSHIP_PROGRAM, SENIOR_RECRUITMENT_PROGRAM].map((p) => (
-            <ProgramCard key={p.id} title={p.title} audience={p.audience} description={p.description} />
+            <ProgramCard key={p.id} title={p.title} audience={p.audience} description={`${p.description} ${p.howToApply}`} />
           ))}
         </div>
 

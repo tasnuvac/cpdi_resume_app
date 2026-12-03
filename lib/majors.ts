@@ -21,6 +21,14 @@ const STEM_SCHOOLS = [
   "Division of Science and Sophie Davis",
 ];
 
+// The branding statement (S2) is only checked for seniors (CPDI, Dec 2).
+// Used by the prompt, finalizeResult, the sample results, and the
+// feedback email, so they all agree. Lives here because this file is
+// safe to use in the browser.
+export function brandingStatementApplies(classYear: string): boolean {
+  return classYear === "Senior";
+}
+
 export function isStemMajor(major: string): boolean {
   return MAJOR_GROUPS.some((g) => STEM_SCHOOLS.includes(g.school) && g.majors.includes(major));
 }

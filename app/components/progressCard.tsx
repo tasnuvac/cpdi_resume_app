@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ResumeCheckResult } from "../../lib/resumePrompt";
 import { compareProgress, decodeProgress, saveLastCode, type ProgressChange } from "../../lib/progressCode";
 
-// "Your Progress" card on the results page:
-// - with a code from last time: shows what improved since then
-// - always: shows this check's code to save for next time
-export default function ProgressCard({ result, major, classYear, code, previousCode }: {
-  result: ResumeCheckResult;
-  major: string;
-  classYear: string;
-  code: string | null;
-  previousCode: string;
-}) {
+// Two pieces of the progress tracker on the results page:
+// - ProgressCodeChip: this check's code, small, right under "Your Results",
+//   with a Copy button. Always shown.
+// - ProgressCard: "Your Progress", what improved since last time. Only
+//   shown when the student pasted a code from an earlier check.
+
+export function ProgressCodeChip({ code }: { code: string | null }) {
   const [copied, setCopied] = useState(false);
+  const codeRef = useRef<HTMLElement>(null);
 
   // Remember this code on this device, so the upload page can offer it
   // next time. Only a convenience: the student can always paste it.
@@ -24,56 +22,60 @@ export default function ProgressCard({ result, major, classYear, code, previousC
 
   if (!code) return null;
 
-  const previous = previousCode.trim() ? decodeProgress(previousCode) : null;
-  const comparison = previous ? compareProgress(previous, result, major, classYear) : null;
-
-  async function copyCode(input: HTMLInputElement | null) {
+  async function copyCode() {
     try {
       await navigator.clipboard.writeText(code!);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard blocked: select the text so the student can copy it.
-      input?.select();
+      // Clipboard blocked: select the code so the student can copy it.
+      const el = codeRef.current;
+      const selection = window.getSelection();
+      if (el && selection) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
     }
   }
 
   return (
+    <div className="mt-3">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-white px-4 py-2 text-sm ring-1 ring-[#EAE6F5]">
+        <span className="font-bold text-[#5B5468]">Progress code</span>
+        <code ref={codeRef} className="font-mono font-bold tracking-wider text-[#1A1523]">
+          {code}
+        </code>
+        <button
+          type="button"
+          onClick={copyCode}
+          className="rounded-full bg-[#7C5CDB] px-3 py-0.5 text-xs font-bold text-white transition hover:bg-[#6B4CC7]"
+        >
+          {copied ? "✓ Copied" : "Copy"}
+        </button>
+      </div>
+      <p className="mt-1.5 text-xs text-[#9B96A8]">
+        Save this code and paste it next time to see what improved. It holds no name or resume text, and we don&apos;t store it.
+      </p>
+    </div>
+  );
+}
+
+export default function ProgressCard({ result, major, classYear, previousCode }: {
+  result: ResumeCheckResult;
+  major: string;
+  classYear: string;
+  previousCode: string;
+}) {
+  const previous = previousCode.trim() ? decodeProgress(previousCode) : null;
+  if (!previous) return null;
+  const comparison = compareProgress(previous, result, major, classYear);
+
+  return (
     <section className="rounded-2xl bg-white p-6 shadow-sm md:p-8">
       <h2 className="text-xl font-bold text-[#1A1523]">Your Progress</h2>
-
-      {comparison ? (
-        <Comparison comparison={comparison} classYear={classYear} />
-      ) : (
-        <p className="mt-1 text-sm text-[#5B5468]">
-          Save the code below. Next time you check your resume, paste it in and we&apos;ll show you what improved.
-        </p>
-      )}
-
-      <div className="mt-5 rounded-xl bg-[#F3EFFC] p-4">
-        <label htmlFor="progressCodeOut" className="text-xs font-bold tracking-wide text-[#7C5CDB]">
-          YOUR PROGRESS CODE FOR THIS CHECK
-        </label>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <input
-            id="progressCodeOut"
-            readOnly
-            value={code}
-            onFocus={(e) => e.target.select()}
-            className="min-w-0 flex-1 rounded-lg bg-white px-3 py-2 font-mono text-lg font-bold tracking-wider text-[#1A1523]"
-          />
-          <button
-            type="button"
-            onClick={(e) => copyCode(e.currentTarget.parentElement?.querySelector("input") ?? null)}
-            className="rounded-full bg-[#7C5CDB] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#6B4CC7]"
-          >
-            {copied ? "✓ Copied" : "Copy code"}
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-[#5B5468]">
-          The code only holds your checklist results: no name, no resume text. We don&apos;t store it, so keep it somewhere you&apos;ll find it.
-        </p>
-      </div>
+      <Comparison comparison={comparison} classYear={classYear} />
     </section>
   );
 }

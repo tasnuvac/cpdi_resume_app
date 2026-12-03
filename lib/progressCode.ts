@@ -170,7 +170,10 @@ export function encodeProgress(result: ResumeCheckResult, major: string, classYe
 
   const structureById = new Map(result.structure.map((s) => [s.id as string, s.status]));
   for (const id of STRUCTURE_IDS) {
-    put(STRUCTURE_STATUSES.indexOf(structureById.get(id) ?? "missing"), 2);
+    // A section that isn't checked for this year (the branding statement
+    // before senior year) is saved as "not included", so moving up to
+    // senior year doesn't look like the student got worse.
+    put(STRUCTURE_STATUSES.indexOf(structureById.get(id) ?? "notIncluded"), 2);
   }
 
   put(SKILLS_STATUSES.indexOf(result.skillsSection.status), 2);

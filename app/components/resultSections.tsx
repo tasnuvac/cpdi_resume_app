@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { ChecklistStatus, ResumeCheckResult, StructureStatus } from "../../lib/resumePrompt";
 import { FORMATTING_SELF_CHECK } from "../../lib/formattingChecklist";
+import { UNDECLARED } from "../../lib/majors";
 
 // The building blocks of the results page. Each card reads one part of
 // the result, so the page itself only decides the layout.
@@ -176,6 +177,8 @@ export function MajorChecklistCard({ result, major, classYear }: {
   classYear: string;
 }) {
   const required = result.majorChecklist.filter((i) => i.required);
+  // Undeclared with no intended major: they get the general items only.
+  const noFieldItems = major === UNDECLARED && !result.majorChecklist.some((i) => i.id === "C1");
   const requiredDone = required.filter((i) => i.status === "present").length;
   const subtitle =
     result.mode === "REQUIRED"
@@ -199,6 +202,11 @@ export function MajorChecklistCard({ result, major, classYear }: {
       ) : (
         <p className="mt-4 rounded-xl bg-[#F3EFFC] p-4 text-sm text-[#5B5468]">
           Choose an intended major on the form to get suggestions for your field. For now, focus on the CPDI structure.
+        </p>
+      )}
+      {noFieldItems && result.majorChecklist.length > 0 && (
+        <p className="mt-3 rounded-xl bg-[#F3EFFC] p-4 text-sm text-[#5B5468]">
+          These apply to every major. Choose an intended major on the form next time to also get suggestions for your field.
         </p>
       )}
 

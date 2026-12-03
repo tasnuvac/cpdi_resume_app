@@ -21,11 +21,12 @@ export default function ProgramsCard({ classYear }: { classYear: string }) {
             <p className="text-base font-bold text-[#1A1523]">{p.title}</p>
             <p className="mt-0.5 text-xs italic text-[#9B96A8]">{p.audience}</p>
             <p className="mt-2 flex-1 text-sm text-[#5B5468]">{p.description}</p>
+            <p className="mt-3 text-sm font-bold text-[#1A1523]">{p.howToApply}</p>
             <a
               href={p.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 self-start rounded-full bg-[#7C5CDB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6B4CC7]"
+              className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-[#7C5CDB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6B4CC7]"
             >
               {p.actionLabel} <span aria-hidden="true">→</span>
             </a>

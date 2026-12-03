@@ -41,8 +41,12 @@ export function getReadiness(result: ResumeCheckResult): Readiness {
     remaining.push(section.label);
   }
 
-  // 2. The skills section must use the right label for the major.
-  if (skillsLabelWrong) remaining.push("Skills section label");
+  // 2. The skills section must use the right label for the major. When
+  //    there's no skills section at all, "Qualifications" is already listed
+  //    above, so the missing label isn't counted a second time.
+  const noSkillsSection =
+    result.skillsSection.status === "missing" && result.structure.some((s) => s.id === "S5" && s.status === "missing");
+  if (skillsLabelWrong && !noSkillsSection) remaining.push("Skills section label");
 
   // 3. Every required checklist item must be done. This includes the
   //    GitHub link for CS and Computer Engineering, since it's marked

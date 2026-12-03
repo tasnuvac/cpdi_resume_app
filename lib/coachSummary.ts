@@ -113,7 +113,7 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
   // Programs: same list and wording as the programs card on the page.
   const programs = getPrograms(classYear).map((p) => ({
     heading: p.title,
-    sentences: [`${p.audience}.`, p.description],
+    sentences: [`${p.audience}.`, p.description, p.howToApply],
     href: p.href,
   }));
 

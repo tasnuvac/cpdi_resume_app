@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { decodeProgress, type ProgressSnapshot } from "../../../lib/progressCode";
 import { STRUCTURE_SECTIONS } from "../../../lib/resumePrompt";
+import { brandingStatementApplies } from "../../../lib/majors";
 
 // Emails a student's rating and comment about the app to CPDI.
 // The sender name and subject say which tool it came from, so CPDI can
@@ -121,7 +122,7 @@ const CHECKLIST_NAMES: Record<string, string> = {
   C6: "Extras for the major",
   C7: "Club or leadership",
   C8: "Professional development",
-  C9: "Technologies backed by a project or class (STEM)",
+  C9: "Technologies backed by projects, coursework, or experience (STEM)",
 };
 
 const STATUS_WORDS: Record<string, string> = {
@@ -138,7 +139,8 @@ function resultsHtml(check: ProgressSnapshot, code: string): string {
   const row = (name: string, status: string) =>
     `<tr><td style="padding:4px 12px 4px 0;">${escapeHtml(name)}</td><td style="padding:4px 0;"><strong>${STATUS_WORDS[status] ?? status}</strong></td></tr>`;
 
-  const sections = STRUCTURE_SECTIONS.map((s) =>
+  // The branding statement is only checked for seniors.
+  const sections = STRUCTURE_SECTIONS.filter((s) => s.id !== "S2" || brandingStatementApplies(check.classYear)).map((s) =>
     row(`${s.label}${s.core ? "" : " (optional)"}`, check.structure[s.id])
   ).join("");
 

@@ -75,18 +75,27 @@ export default function ReadinessCard({ result, major, classYear }: {
   }
 
   // building: freshman, sophomore, or undeclared
+  // Freshmen look ahead to sophomore year (when recruiters start);
+  // sophomores look ahead to junior year (when items become required).
   const isUndeclared = major === UNDECLARED;
+  const isFreshman = classYear === "Freshman";
   const tips = getBuildingTips(major, classYear);
   return (
     <section className="rounded-2xl border-2 border-[#D9D2F0] bg-[#F3EFFC] p-6 md:p-8">
       <p className="text-xs font-bold tracking-wide text-[#7C5CDB]">WHAT TO BUILD THIS YEAR</p>
       <h2 className="mt-2 text-2xl font-extrabold text-[#1A1523]">
-        {isUndeclared ? "Build a strong foundation while you explore" : `Set yourself up for junior year`}
+        {isUndeclared
+          ? "Build a strong foundation while you explore"
+          : isFreshman
+            ? "Set yourself up for sophomore year"
+            : "Set yourself up for junior year"}
       </h2>
       <p className="mt-2 text-base text-[#5B5468]">
         {isUndeclared
           ? "Nothing on your checklist is required while you're undeclared. Start with these:"
-          : "Nothing on your checklist is required yet. Junior year is when internships expect these, so start now:"}
+          : isFreshman
+            ? "Nothing on your checklist is required yet. Recruiters start looking in sophomore year, so start now:"
+            : "Nothing on your checklist is required yet. Junior year is when internships expect these, so start now:"}
       </p>
       <ul className="mt-4 space-y-2">
         {tips.map((tip) => (
