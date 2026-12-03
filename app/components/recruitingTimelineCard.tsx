@@ -1,4 +1,4 @@
-import { RECRUITING_TIMELINE, getTimelineMessage } from "../../lib/recruitingTimeline";
+import { RECRUITING_TIMELINE, TIMING_NOTE, getRightNowMessage, getTimelineMessage } from "../../lib/recruitingTimeline";
 
 // "When recruiters hire" on the results page. Every student sees the full
 // timeline, with their own year highlighted, so they know what's coming.
@@ -8,7 +8,13 @@ export default function RecruitingTimelineCard({ classYear }: { classYear: strin
     <section className="rounded-2xl bg-white p-6 shadow-sm md:p-8">
       <p className="text-xs font-bold tracking-wide text-[#7C5CDB]">DON&apos;T WAIT</p>
       <h2 className="mt-2 text-xl font-bold text-[#1A1523]">When recruiters hire</h2>
-      <p className="mt-2 rounded-xl bg-[#F3EFFC] p-4 text-sm font-bold text-[#1A1523]">{getTimelineMessage(classYear)}</p>
+      <div className="mt-2 rounded-xl bg-[#F3EFFC] p-4 text-sm text-[#1A1523]">
+        <p className="font-bold">{getTimelineMessage(classYear)}</p>
+        <p className="mt-1">
+          <span className="font-bold text-[#7C5CDB]">Right now: </span>
+          {getRightNowMessage()}
+        </p>
+      </div>
 
       <ol className="mt-5 grid gap-3 md:grid-cols-4">
         {RECRUITING_TIMELINE.map((stage, i) => {
@@ -34,6 +40,10 @@ export default function RecruitingTimelineCard({ classYear }: { classYear: strin
           );
         })}
       </ol>
+      <p className="mt-4 text-xs text-[#5B5468]">
+        <span className="font-bold">Not on a fall-to-spring schedule? </span>
+        {TIMING_NOTE}
+      </p>
     </section>
   );
 }
