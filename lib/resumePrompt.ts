@@ -265,6 +265,7 @@ RULES:
 - Employers: when you point out a gap, say why employers in this field care about it, in a few words.
 - Never tell the student to change their degree, major, school, job titles, or dates. Those are facts about the student, not formatting. The one exception: if the school is written only as "CUNY" or "The City University of New York", say to write the full name of their college, for example "The City College of New York". If the degree on the resume doesn't match the MAJOR in the user message (for example, the resume says Chemical Engineering but MAJOR is Mechanical Engineering), say once in the summary: "Your resume lists [the degree on the resume], but you chose [MAJOR]. If that's not your major, check again with your major selected." Then judge the resume against MAJOR as usual, without asking them to change the degree.
 - Strengths: each one names the part of the resume and says in a few words why it's strong for employers, not just a copied bullet.
+- Never write the check mode words (SUGGEST, REQUIRED, CHECK MODE) in any text the student sees.
 - Never write the IDs (S1-S10, C1-C9) in any text the student sees. Use the section or item name, like "Education" or "Header".
 - Be specific: when a note asks the student to change something, quote the exact words from the resume it's about, then say what to change. For example: Rename your heading "Skills" to "Technical Skills". Or: Your bullet "Assisted in organizing event supplies" could start with "Organized". Never give a change without saying exactly where it is.
 - Tone: encouraging and specific. Never use the words weak, lacking, poor, or bad. Phrase every gap as a next step.
@@ -619,6 +620,14 @@ export function finalizeResult(
         note = `${note} ${addressNote}`.trim();
       }
     }
+    // LinkedIn is part of the CPDI header. Code knows for sure whether
+    // it's there (it found the link before redacting it), so the AI can't
+    // pass a header without one or flag one that's there.
+    if (section.id === "S1" && !contact.hasLinkedIn && !/linkedin/i.test(note)) {
+      const linkedInNote = "Add your LinkedIn URL to your header. Employers look you up there.";
+      note = status === "present" ? linkedInNote : `${note} ${linkedInNote}`.trim();
+      if (status === "present") status = "fix";
+    }
     return { id: section.id, label: section.label, core: section.core, status, note };
   });
 
@@ -628,6 +637,9 @@ export function finalizeResult(
     // matches the readiness card), anything else as a suggestion.
     let status: ChecklistStatus = got?.status ?? (item.required ? "missing" : "suggest");
     if (!item.required && status === "missing") status = "suggest";
+    // A required item is either done or not: "suggest" on a required item
+    // showed a "Suggestion" badge next to "Required" in testing.
+    if (item.required && status === "suggest") status = "missing";
     let note = cleanPlaceholders(
       got?.note ?? (item.required ? "We couldn't confirm this one. Check it with a CPDI career coach." : "")
     );
@@ -644,7 +656,9 @@ export function finalizeResult(
     // AI sometimes misses them (in testing it passed "Support executive
     // leadership..." and "Assist in..."). If code finds one, the item
     // can't be "Done", and the note quotes the bullet.
-    if (item.id === "C3" && status === "present") {
+    // Code's note is also used when the AI already flagged it, because
+    // the AI once suggested "Assisted" as the fix for "Assist in...".
+    if (item.id === "C3") {
       const weak = findWeakOpener(context.resumeText);
       if (weak) {
         status = item.required ? "missing" : "suggest";
@@ -677,16 +691,38 @@ export function finalizeResult(
   // (in testing it listed "Stata" for a resume that never mentions it).
   const keywordsFound = (raw.keywordsFound ?? []).filter((kw) => appearsIn(kw, context.resumeText));
 
+  // "Keywords to consider" must NOT already be on the resume (in testing
+  // it suggested "fact-checking" to a student who lists "fact checking").
+  const onResume = (kw: string) =>
+    appearsIn(kw, context.resumeText) ||
+    appearsIn(kw.replace(/-/g, " "), context.resumeText) ||
+    appearsIn(kw.replace(/ /g, "-"), context.resumeText);
+  const keywordsToConsider = (raw.keywordsToConsider ?? []).filter((kw) => !onResume(kw));
+
+  // The skills heading note is written by code. A next step about renaming
+  // the skills heading uses that note's wording, so the two never disagree
+  // (in testing the AI said to rename "KEY QUALIFICATIONS" to "Key Skills",
+  // when Key Skills is a line inside it).
+  const skillsSection = checkSkillsHeading(
+    { status: raw.skillsSection.status, note: cleanPlaceholders(raw.skillsSection.note) },
+    context
+  );
+  const skillsStep = skillsSection.note.split(/(?<=\.)\s/)[0];
+  const label = context.skillsLabel ? SKILLS_HEADINGS[context.skillsLabel] : undefined;
+  const fixedSteps = nextSteps.map((step) =>
+    skillsSection.status === "wrongLabel" && label && /rename|heading/i.test(step) && step.includes(`"${label}"`)
+      ? skillsStep
+      : step
+  );
+
   return {
     ...raw,
     keywordsFound,
+    keywordsToConsider,
     summary: cleanPlaceholders(raw.summary),
     strengths: (raw.strengths ?? []).map(cleanPlaceholders),
-    skillsSection: checkSkillsHeading(
-      { status: raw.skillsSection.status, note: cleanPlaceholders(raw.skillsSection.note) },
-      context
-    ),
-    nextSteps,
+    skillsSection,
+    nextSteps: fixedSteps,
     mode,
     structure,
     majorChecklist,
@@ -766,6 +802,9 @@ function cleanPlaceholders(text: string): string {
       .replace(/\[(NAME|EMAIL|PHONE|ADDRESS|LINKEDIN|GITHUB|LINK)\]/gi, (_, key: string) => PLACEHOLDER_WORDS[key.toUpperCase()])
       // Our internal label, never a heading students should use.
       .replace(/key skills first/gi, "Key Skills")
+      // Our internal check modes ("In SUGGEST mode, ..."): never shown.
+      .replace(/\b(?:[Ii]n|[Uu]nder)\s+(?:SUGGEST|REQUIRED)\s+mode,?\s*(\w)/g, (_, c: string) => c.toUpperCase())
+      .replace(/\s*\b(?:SUGGEST|REQUIRED)\s+mode\b/g, "")
       // Our internal IDs ("your S3 Education section"): students never see them.
       .replace(/\b[SC]\d{1,2}\s+(?=[A-Z])/g, "")
       .replace(/\s*\((?:[SC]\d{1,2})(?: item| section)?\)/g, "")
