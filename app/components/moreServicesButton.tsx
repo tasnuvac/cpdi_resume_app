@@ -11,7 +11,7 @@ export default function MoreServicesButton() {
       <button
         type="button"
         onClick={() => setShowMoreServices(true)}
-        className="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+        className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
       >
         🎓 More Services
       </button>

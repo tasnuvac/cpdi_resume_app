@@ -60,17 +60,20 @@ export default function FeedbackTab({ progressCode }: { progressCode?: string | 
 
   return (
     <>
+      {/* On a phone the tab is a small button in the bottom-right corner,
+          so it doesn't cover the page. From tablet width up it's the tab on
+          the left edge. */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Give feedback on this tool"
-          className="fixed left-0 top-1/2 z-40 flex -translate-y-1/2 items-center gap-2 rounded-r-2xl bg-[#7C5CDB] px-3 py-5 text-sm font-bold text-white shadow-lg transition hover:bg-[#6B4CC7] hover:px-4"
+          className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-[#7C5CDB] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#6B4CC7] md:bottom-auto md:left-0 md:right-auto md:top-1/2 md:-translate-y-1/2 md:rounded-l-none md:rounded-r-2xl md:px-3 md:py-5 md:hover:px-4"
         >
           <span aria-hidden="true" className="text-base">
             💬
           </span>
-          <span className="[writing-mode:vertical-rl] tracking-wide">
+          <span className="tracking-wide md:[writing-mode:vertical-rl]">
             Feedback
           </span>
         </button>

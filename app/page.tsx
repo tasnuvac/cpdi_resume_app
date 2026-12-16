@@ -25,7 +25,7 @@ export default function LandingPage() {
             src="/cpdi-logo.png"
             alt="CCNY Career & Professional Development Institute logo"
             width={440}
-            height={155}
+            height={79}
             priority
           />
         </div>

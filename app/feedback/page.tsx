@@ -33,7 +33,7 @@ export default function FeedbackPage() {
   const progressCode = result ? encodeProgress(result, major, classYear) : null;
 
   return (
-    <main className="min-h-screen bg-[#FAF8F5] px-6 py-12 md:px-16 print:min-h-0 print:bg-white print:p-0">
+    <main className="min-h-screen bg-[#FAF8F5] px-6 pb-24 pt-12 md:px-16 md:pb-12 print:min-h-0 print:bg-white print:p-0">
       {/* No result: the student refreshed (which clears in-memory state) or
           the check failed. The modal sits on top of the page shell, the same
           pattern the cover letter app uses. */}
@@ -46,41 +46,43 @@ export default function FeedbackPage() {
         />
       )}
 
-      {/* Top nav row with centered logo. Everything marked print:hidden
-          is left out of the coach summary download. */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 print:hidden">
-        <div className="flex justify-self-start gap-3">
+      {/* Top nav row with centered logo. Below 1280px wide (phones, tablets,
+          small laptops) the logo goes on top and the buttons wrap underneath
+          it, so nothing runs off the screen or squashes. Everything marked print:hidden is left out of the coach
+          summary download. */}
+      <div className="flex flex-col items-center gap-4 xl:grid xl:grid-cols-[1fr_auto_1fr] print:hidden">
+        <div className="order-2 flex flex-wrap justify-center gap-2 xl:order-none xl:justify-self-start xl:gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
           >
             🏠 Home
           </Link>
           {result && (
             <Link
               href="/optimize"
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
             >
               ✏️ Check Another Resume
             </Link>
           )}
         </div>
-        <div className="justify-self-center">
+        <div className="order-1 xl:order-none xl:justify-self-center">
           <Image
             src="/cpdi-logo.png"
             alt="CCNY Career & Professional Development Institute logo"
             width={340}
-            height={101}
+            height={61}
             priority
           />
         </div>
-        <div className="flex justify-self-end gap-3">
+        <div className="order-3 flex flex-wrap justify-center gap-2 xl:order-none xl:justify-self-end xl:gap-3">
           {result && <MoreServicesButton />}
           <a
             href={CPDI_LINKS.careerConnections}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
           >
             🔗 Career Connections
           </a>

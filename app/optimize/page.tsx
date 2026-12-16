@@ -46,32 +46,34 @@ export default function OptimizePage() {
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] px-6 py-12 md:px-16">
-      {/* Top nav row with centered logo */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <div className="justify-self-start">
+      {/* Top nav row with centered logo. Below 1280px wide (phones, tablets,
+          small laptops) the logo goes on top and the buttons wrap underneath
+          it, so nothing runs off the screen or squashes. */}
+      <div className="flex flex-col items-center gap-4 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+        <div className="order-2 flex flex-wrap justify-center gap-2 xl:order-none xl:justify-self-start">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
           >
             🏠 Home
           </Link>
         </div>
-        <div className="justify-self-center">
+        <div className="order-1 xl:order-none xl:justify-self-center">
           <Image
             src="/cpdi-logo.png"
             alt="CCNY Career & Professional Development Institute logo"
             width={340}
-            height={101}
+            height={61}
             priority
           />
         </div>
-        <div className="flex justify-self-end gap-3">
+        <div className="order-3 flex flex-wrap justify-center gap-2 xl:order-none xl:justify-self-end xl:gap-3">
           <MoreServicesButton />
           <a
             href={CPDI_LINKS.careerConnections}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 rounded-full bg-[#EDE7FB] px-5 py-2.5 text-base font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0]"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EDE7FB] px-4 py-2 text-sm font-bold text-[#7C5CDB] transition hover:bg-[#D9D2F0] 2xl:gap-2.5 2xl:px-5 2xl:py-2.5 2xl:text-base"
           >
             🔗 Career Connections
           </a>
