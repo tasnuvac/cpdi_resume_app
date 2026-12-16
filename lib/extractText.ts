@@ -36,11 +36,18 @@ export async function extractTextFromFile(file: File): Promise<ExtractedResume> 
   if (fileName.endsWith(".docx")) {
     const [raw, html] = await Promise.all([
       mammoth.extractRawText({ buffer }),
-      // Only used to find link addresses (href="...").
+      // Used for the text (it keeps bullet points) and to find link
+      // addresses (href="...").
       mammoth.convertToHtml({ buffer }),
     ]);
     const links = [...html.value.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    return { text: raw.value.trim(), links };
+    // The plain-text version drops the "•" from Word bullet points, so
+    // bullets looked like paragraphs and the Experience check asked
+    // students to add bullets they already had. The HTML version marks
+    // each bullet as a list item, so the text is built from that.
+    // The plain text is the fallback if the HTML comes back empty.
+    const text = htmlToText(html.value) || raw.value.trim();
+    return { text, links };
   }
 
   if (fileName.endsWith(".pdf")) {
@@ -69,4 +76,25 @@ async function getPdfLinks(parser: { getInfo: (p: object) => Promise<unknown> })
   } catch {
     return [];
   }
+}
+// Turns the DOCX reader's HTML into plain text: one line per paragraph,
+// heading, or table row, with "• " in front of each bullet point.
+function htmlToText(html: string): string {
+  return html
+    .replace(/<li[^>]*>/gi, "\n• ")
+    .replace(/<\/(p|h[1-6]|li|tr|ul|ol|table)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/td>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
 }

@@ -29,6 +29,9 @@ import { generateJson } from "../../../lib/gemini";
 // rateLimited, overloaded, failed.
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // matches "up to 5MB" on the upload card
+// Fewer words than this means the file has almost no readable text,
+// usually a scanned image or a photo.
+const NO_TEXT_WORDS = 20;
 
 // Dev-only cache so re-testing the same resume doesn't use up quota.
 // Clears when the dev server restarts. Never used in production.
@@ -92,11 +95,22 @@ export async function POST(req: Request) {
     );
   }
 
-  // ---- 3. Too short (no AI call) --------------------------------------
-  if (countWords(resumeText) < MIN_RESUME_WORDS) {
+  // ---- 3. No text, or too short (no AI call) --------------------------
+  // A scanned resume or a photo has almost no text to read (a test scan
+  // gave 5 words). It gets its own message, because "too short" would
+  // confuse a student whose resume is a full page.
+  const words = countWords(resumeText);
+  if (words < NO_TEXT_WORDS) {
+    return errorResponse(
+      "unreadable",
+      "We couldn't find any text in your file. It may be a scanned image or a photo of your resume. Please upload the PDF or DOCX you saved from Word or Google Docs.",
+      422
+    );
+  }
+  if (words < MIN_RESUME_WORDS) {
     return errorResponse(
       "tooShort",
-      `Your resume looks too short to check (under ${MIN_RESUME_WORDS} words). If it's a scanned image, try exporting it as a text PDF or DOCX.`,
+      `Your resume looks too short to check (under ${MIN_RESUME_WORDS} words). Add more detail about your education and experience, then check again.`,
       422
     );
   }

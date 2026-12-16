@@ -48,7 +48,7 @@ function checklist(
 const CS_JUNIOR_ITEMS: ChecklistItem[] = [
   { id: "C1", label: "Major keywords in your Technical Skills section", detail: "Skills section lists major keywords. Look for: Python, Java, C++, SQL, Git", required: true },
   { id: "C2", label: "Hands-on experience in your major", detail: "Applied major experience: internship, research, or a substantial project. Counts: projects with a GitHub repo", required: true },
-  { id: "C3", label: "Bullets that show results", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: true },
+  { id: "C3", label: "Strong action verbs and results in your bullets", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: true },
   { id: "C4", label: "GitHub link in your header", detail: "GitHub link in the header (shown as [GITHUB] if present)", required: true },
   { id: "C5", label: "No high school content", detail: "No high school activities, jobs, or awards", required: true },
   { id: "C7", label: "Leadership in a club or organization", detail: "A leadership role in a club, society, or organization", required: false },
@@ -58,7 +58,7 @@ const CS_JUNIOR_ITEMS: ChecklistItem[] = [
 const BIO_FRESHMAN_ITEMS: ChecklistItem[] = [
   { id: "C1", label: "Major keywords in your Lab Skills section", detail: "Skills section lists major keywords. Look for: PCR, gel electrophoresis, cell culture", required: false },
   { id: "C2", label: "Hands-on experience in your major", detail: "Applied major experience: internship, research, or a substantial project. Counts: research lab or REU", required: false },
-  { id: "C3", label: "Bullets that show results", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: false },
+  { id: "C3", label: "Strong action verbs and results in your bullets", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: false },
   { id: "C6", label: "Extras for your major", detail: "Certs: CITI or lab safety", required: false },
   { id: "C7", label: "A club related to your major", detail: "Membership in a club or society related to the major", required: false },
   { id: "C8", label: "Professional development", detail: "Workshops, certifications, online courses, hackathons, or research programs", required: false },
@@ -67,7 +67,7 @@ const BIO_FRESHMAN_ITEMS: ChecklistItem[] = [
 const ME_SOPHOMORE_ITEMS: ChecklistItem[] = [
   { id: "C1", label: "Major keywords in your Technical Skills section", detail: "Skills section lists major keywords. Look for: SolidWorks, AutoCAD, ANSYS", required: false },
   { id: "C2", label: "Hands-on experience in your major", detail: "Applied major experience: internship, research, or a substantial project. Counts: CAD or design project", required: false },
-  { id: "C3", label: "Bullets that show results", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: false },
+  { id: "C3", label: "Strong action verbs and results in your bullets", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: false },
   { id: "C5", label: "No high school content", detail: "No high school activities, jobs, or awards", required: false },
   { id: "C6", label: "Extras for your major", detail: "Society: ASME", required: false },
   { id: "C7", label: "A club related to your major", detail: "Membership in a club or society related to the major", required: false },
@@ -77,7 +77,7 @@ const ME_SOPHOMORE_ITEMS: ChecklistItem[] = [
 const PSY_SENIOR_ITEMS: ChecklistItem[] = [
   { id: "C1", label: "Major keywords in your Key Skills section", detail: "Skills section lists major keywords. Look for: research methods, SPSS, R, Qualtrics", required: true },
   { id: "C2", label: "Internship or research with measurable results", detail: "An internship or research position in the major with measurable results. Counts: research lab assistant", required: true },
-  { id: "C3", label: "Bullets that show results", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: true },
+  { id: "C3", label: "Strong action verbs and results in your bullets", detail: "Experience or project bullets start with action verbs and show numbers or outcomes", required: true },
   { id: "C5", label: "No high school content", detail: "No high school activities, jobs, or awards", required: true },
   { id: "C6", label: "Extras for your major", detail: "Certs: CITI human subjects", required: false },
   { id: "C7", label: "Leadership in a club or organization", detail: "A leadership role in a club, society, or organization", required: false },

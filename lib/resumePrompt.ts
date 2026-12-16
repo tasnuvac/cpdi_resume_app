@@ -430,7 +430,7 @@ HEADER DETECTED BY CODE: email ${yn(contact.hasEmail)}, phone ${yn(contact.hasPh
 SKILLS LABEL: ${describeSkillsLabel(req?.skillsLabel)}${datesText}${
     brandingStatementApplies(classYear)
       ? ""
-      : `\nBRANDING STATEMENT: not checked for ${classYear.toLowerCase()}s. Return S2 as "notIncluded" and don't mention a branding statement anywhere.`
+      : `\nBRANDING STATEMENT: not checked for ${classYear === "Freshman" ? "freshmen" : `${classYear.toLowerCase()}s`}. Return S2 as "notIncluded" and don't mention a branding statement anywhere.`
   }
 
 CHECKLIST:
