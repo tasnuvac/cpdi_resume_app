@@ -8,6 +8,7 @@ import ReadinessCard from "../components/readinessCard";
 import ProgramsCard from "../components/programsCard";
 import RecruitingTimelineCard from "../components/recruitingTimelineCard";
 import FeedbackTab from "../components/feedbackTab";
+import FeedbackBox from "../components/feedbackBox";
 import CoachSummary from "../components/coachSummary";
 import ProgressCard, { ProgressCodeChip } from "../components/progressCard";
 import { encodeProgress } from "../../lib/progressCode";
@@ -107,15 +108,15 @@ export default function FeedbackPage() {
             <ProgressCodeChip code={progressCode} />
           </div>
 
-          {/* Order top to bottom (CPDI, Dec 3): when recruiters hire, what
-              to build or fix this year, the CPDI programs they can apply to
-              (shown to everyone, whatever the result), what improved since
-              last time (only with an earlier code), overview, the two
-              checklists side by side, then what to do next. */}
+          {/* Order top to bottom (CPDI, Dec 3 and Dec 17): when recruiters
+              hire, what to build or fix this year, what improved since last
+              time (only with an earlier code), overview, the two checklists
+              side by side, what to do next, the feedback box, the coach
+              summary card, and last, the CPDI programs they can apply to
+              (shown to everyone, whatever the result). */}
           <div className="mt-8 space-y-6 print:hidden">
             <RecruitingTimelineCard classYear={classYear} />
             <ReadinessCard result={result} major={major} classYear={classYear} />
-            <ProgramsCard classYear={classYear} />
             <ProgressCard result={result} major={major} classYear={classYear} previousCode={previousCode} />
             <SummaryCard result={result} />
 
@@ -127,15 +128,16 @@ export default function FeedbackPage() {
             <NextStepsCard steps={result.nextSteps} />
             <SpellingCard items={result.spellingGrammar} />
             <FormattingCard />
+
+            {/* Feedback box: right after the last results card, when the
+                student has read everything (CPDI, Dec 17). Students rate
+                the tool and CPDI gets an email with this check's results. */}
+            <FeedbackBox progressCode={progressCode} />
           </div>
 
-          {/* "Feedback" tab on the left edge: students rate the tool and
-              CPDI gets an email. Shown only once there are results, since
-              that's when a student has used the tool. The progress code is
-              sent with the rating so the email can show what this check
-              found. Left out of the coach summary download. */}
+          {/* "Feedback" button that stays on screen and scrolls to the box. */}
           <div className="print:hidden">
-            <FeedbackTab progressCode={progressCode} />
+            <FeedbackTab />
           </div>
 
           <CoachSummary
@@ -145,6 +147,11 @@ export default function FeedbackPage() {
             isSample={SHOW_SAMPLE_LABEL}
             progressCode={progressCode}
           />
+
+          {/* CPDI programs, at the very end of the page (CPDI, Dec 17). */}
+          <div className="mt-6 print:hidden">
+            <ProgramsCard classYear={classYear} />
+          </div>
         </>
       )}
     </main>

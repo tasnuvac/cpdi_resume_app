@@ -50,13 +50,14 @@ export async function POST(req: Request) {
   }
 
   // 2. Inputs
-  let rating: number;
+  let rating: number | null;
   let comment: string;
   let check: ProgressSnapshot | null = null;
   let progressCode = "";
   try {
     const body = await req.json();
-    rating = Number(body.rating);
+    // The rating is optional: a student can send just a comment.
+    rating = body.rating == null || body.rating === "" ? null : Number(body.rating);
     comment = typeof body.comment === "string" ? body.comment.trim().slice(0, MAX_COMMENT_LENGTH) : "";
     // The results come in as the progress code, not as text from the
     // browser. Decoding it here means the email can only ever show
@@ -70,11 +71,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Something went wrong submitting your feedback." }, { status: 400 });
   }
 
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return NextResponse.json({ error: "A rating between 1 and 5 is required." }, { status: 400 });
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    return NextResponse.json({ error: "The rating must be between 1 and 5." }, { status: 400 });
+  }
+  if (rating === null && !comment) {
+    return NextResponse.json({ error: "Pick a face or write a comment." }, { status: 400 });
   }
 
-  const label = SMILEY_LABELS[rating];
+  const ratingText = rating === null ? "No rating" : `${SMILEY_LABELS[rating]} (${rating}/5)`;
 
   // 3. Send. Resend doesn't throw when it rejects an email (a bad key, or
   //    a recipient it won't deliver to). It returns { error } instead, so
@@ -83,10 +87,10 @@ export async function POST(req: Request) {
     const { error } = await getResendClient(apiKey).emails.send({
       from: `${TOOL_NAME} <onboarding@resend.dev>`,
       to: toEmail,
-      subject: `Resume Check Feedback — ${label} (${rating}/5)`,
+      subject: `Resume Check Feedback — ${rating === null ? "Comment only" : ratingText}`,
       html: `
         <h2>Student Feedback: ${TOOL_NAME}</h2>
-        <p><strong>Rating:</strong> ${rating}/5 (${label})</p>
+        <p><strong>Rating:</strong> ${rating === null ? "<em>No rating, comment only</em>" : ratingText}</p>
         ${
           comment
             ? `<p><strong>Comment:</strong></p><p style="white-space: pre-wrap;">${escapeHtml(comment)}</p>`

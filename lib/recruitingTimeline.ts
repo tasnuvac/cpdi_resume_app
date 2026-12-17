@@ -28,6 +28,10 @@
 //   nonprofit Nov-Apr, government Sep-Mar.
 //   https://career.cornell.edu/resources/recruiting-timeline-by-career-pathways/
 //
+// Dec 17 (CPDI): name the season. Sophomores search and apply for summer
+// internships in the fall; junior recruiting is in full swing in the
+// fall; full-time job recruiting happens in the fall before graduation.
+//
 // To change the wording, edit this file only.
 
 export type TimelineStage = {
@@ -45,26 +49,26 @@ export const RECRUITING_TIMELINE: TimelineStage[] = [
   {
     year: "Sophomore",
     when: "Sophomore year",
-    what: "Recruiters start looking for interns. Start searching and applying for internships now.",
+    what: "Recruiters start looking for interns. Start searching and applying for summer internships in the fall.",
   },
   {
     year: "Junior",
     when: "Junior year",
-    what: "Internship recruiting is in full swing, starting your first semester. Have your resume ready before it starts.",
+    what: "Internship recruiting is in full swing in the fall. Have your resume ready before it starts.",
   },
   {
     year: "Senior",
     when: "Senior year",
-    what: "Full-time job recruiting. Apply early, since graduation comes quick.",
+    what: "Full-time job recruiting happens in the fall before you graduate. Apply early, since graduation comes quick.",
   },
 ];
 
 // The message at the top of the timeline, for the student's own year.
 const YEAR_MESSAGES: Record<string, string> = {
-  Freshman: "Don't wait to start searching for your internship. Recruiters start as early as sophomore year.",
-  Sophomore: "Don't wait to start searching for your internship. Recruiters start this year.",
-  Junior: "Internship recruiting starts in your first semester of junior year, and graduation comes quick. Start applying now.",
-  Senior: "Graduation comes quick. Start your full-time job search now if you haven't already.",
+  Freshman: "Don't wait to start searching for your internship. Recruiters start as early as sophomore year, and summer internships recruit in the fall.",
+  Sophomore: "Don't wait to start searching for your internship. Recruiters start this year: search and apply for summer internships in the fall.",
+  Junior: "Internship recruiting is in full swing in the fall of junior year, and graduation comes quick. Start applying now.",
+  Senior: "Full-time job recruiting happens in the fall before you graduate. Start your job search now if you haven't already.",
 };
 
 export function getTimelineMessage(classYear: string): string {
