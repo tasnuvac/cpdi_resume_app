@@ -267,6 +267,29 @@ function hasDateText(text: string): boolean {
   return latestDate(text) !== null;
 }
 
+// Things listed as skills that are really roles, activities, or awards
+// (CPDI, Dec 23: "AP Computer Science Volunteer" in a Computer Skills
+// line). A role belongs in Experience, with dates and bullets.
+const NOT_A_SKILL =
+  /\b(volunteer(?:ing)?|intern(?:ship)?|tutor(?:ing)?|member(?:ship)?|captain|president|treasurer|secretary|club|award|scholarship|fellow(?:ship)?|cashier|teaching assistant|research assistant|employee)\b/i;
+
+function skillsItems(lines: string[], ranges: ReturnType<typeof sectionRanges>): string[] {
+  const inSkills = new Set<number>();
+  for (const r of ranges.filter((x) => x.key === "skills")) for (let i = r.start; i < r.end; i++) inSkills.add(i);
+  const items: string[] = [];
+  lines.forEach((line, i) => {
+    const labelled = line.match(/^\s*(?:[•●▪◦*∗\-–]\s*)?([A-Za-z &/]{0,30}?)\s*:\s*(.+)$/);
+    const isSkillsLine = labelled && /skills|tools|software|technolog|competenc|proficienc|computer/i.test(labelled[1]);
+    // A labelled line that isn't about skills (Languages, Certifications,
+    // Affiliations, Core Qualities...) belongs where it is: not checked.
+    if (labelled && !isSkillsLine) return;
+    const content = isSkillsLine ? labelled![2] : inSkills.has(i) && !BULLET.test(line) ? (labelled ? labelled[2] : line) : null;
+    if (!content) return;
+    for (const part of content.split(/\s*[,;|•]\s*/)) if (part.trim()) items.push(part.trim());
+  });
+  return items;
+}
+
 // ------------------------------------------------------------------
 // The checks
 // ------------------------------------------------------------------
@@ -294,6 +317,8 @@ export type CodeChecks = {
   bulletFixes: BulletFix[];
   // Experience entries whose location is on the right, where dates go.
   locationFixes: LocationFix[];
+  // Items in the skills section that are roles or activities, not skills.
+  notSkills: string[];
   // Experience and Projects entries with no dates.
   undated: { section: "experience" | "projects"; entries: string[] }[];
   gpa: { listed: boolean; value: number | null };
@@ -380,6 +405,7 @@ export function runCodeChecks(resumeText: string, today = new Date()): CodeCheck
     hasProjects: sectionsFound.includes("projects"),
     bulletFixes,
     locationFixes,
+    notSkills: [...new Set(skillsItems(lines, ranges).filter((item) => NOT_A_SKILL.test(item)))],
     undated,
     gpa,
   };
@@ -448,6 +474,15 @@ export function bulletFixesNote(fixes: BulletFix[]): string {
         ? "Some bullets are for things that already ended, so they should be in past tense."
         : "Some bullets start with a weak opener. Start each with a strong action verb and add a result if you can.";
   return `${what} Here's exactly what to change:`;
+}
+
+// examples: a few skills employers in the student's field look for.
+export function notSkillsNote(examples: string): string {
+  return `Your skills section is only for abilities employers can use on the job, like ${examples}, or languages you speak. Roles and activities go in Experience, with dates and bullets. These aren't skills:`;
+}
+
+export function notSkillLine(item: string): string {
+  return `"${item}" → this is a role or activity, not a skill. If it was a real role, move it to Experience with dates and bullets about what you did`;
 }
 
 export function locationFixesNote(): string {

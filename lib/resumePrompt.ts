@@ -26,6 +26,8 @@ import {
   bulletFixLine,
   locationFixesNote,
   locationFixLine,
+  notSkillsNote,
+  notSkillLine,
   undatedNote,
   undatedLine,
   gpaNote,
@@ -253,7 +255,7 @@ S1 Header: full name, City and State, professional email, phone, LinkedIn URL.
 S2 Branding statement (seniors only; the user message says when it isn't checked): 1-3 sentences that name the major, the kind of role sought, and the skills employers in that field want. When S2 is "missing" or "fix", end the note with one example the student could adapt, starting with "For example:". Build the example only from the major and from skills that a project, job, or class on this resume backs up.
 S3 Education: degree and major, The City College of New York, expected graduation month and year. GPA only if 3.0 or higher. If the Education section lists only a high school and not City College, S3 is "fix": say to add City College, the degree, and the expected graduation date.
 S4 Relevant Coursework: courses in the major. For an undeclared student, courses in the field they're considering or general college courses count; never say it's missing because they're undeclared.
-S5 Qualifications: a skills section, Key Skills, Core Qualities, Languages. Judge only whether this content is there. The heading's name is judged in skillsSection only, so never ask to rename the heading in the S5 note.
+S5 Qualifications: a skills section, Key Skills, Core Qualities, Languages. Judge only whether this content is there. Code checks for roles or activities listed as skills (like "Volunteer" or "Club Member") and writes that note itself, so don't mention them. The heading's name is judged in skillsSection only, so never ask to rename the heading in the S5 note.
 S6 Projects (optional): title, purpose, process, outcome, semester; the student's own contribution on team projects.
 S7 Professional Development (optional): unpaid activities that built major-related skills, such as workshops, certifications, online courses, hackathons, research programs, volunteer technical work.
 S8 Experience (optional): position, department, organization, city and state, dates, newest first. If entries are written as paragraphs with no bullets, S8 is "fix": say to rewrite them as bullets that start with action verbs. Otherwise judge each entry by its bullets: each bullet starts with a strong action verb and shows a result. A short overview paragraph before the bullets is allowed but not needed: never ask for one, never flag one, and never praise it. Spend the note on the bullets.
@@ -720,6 +722,13 @@ export function finalizeResult(
       (u) => (u.section === "experience" && section.id === "S8") || (u.section === "projects" && section.id === "S6")
     );
     if (undated && status !== "notIncluded") addCodeList(undatedNote(), undated.entries.map(undatedLine));
+    // Skills that aren't skills (Dec 23): roles or activities listed in
+    // the skills section, under Qualifications. The examples are skills
+    // employers in the student's field look for.
+    if (section.id === "S5" && checks.notSkills.length && status !== "missing") {
+      const examples = MAJOR_REQUIREMENTS[context.major]?.lookFor ?? "software, tools, and lab or technical techniques";
+      addCodeList(notSkillsNote(examples), checks.notSkills.map(notSkillLine));
+    }
     // Locations (Dec 23): right after the name, under Experience.
     if (section.id === "S8" && checks.locationFixes.length && status !== "notIncluded") {
       addCodeList(locationFixesNote(), checks.locationFixes.map(locationFixLine));
