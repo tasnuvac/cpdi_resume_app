@@ -48,7 +48,11 @@ export function getReadiness(result: ResumeCheckResult): Readiness {
     result.skillsSection.status === "missing" && result.structure.some((s) => s.id === "S5" && s.status === "missing");
   if (skillsLabelWrong && !noSkillsSection) remaining.push("Skills section label");
 
-  // 3. Every required checklist item must be done. This includes the
+  // 3. Sections in the CPDI order (Dec 23). Results from before Dec 23
+  //    don't have this, so they aren't affected.
+  if (result.sectionOrder?.status === "fix") remaining.push("Section order");
+
+  // 4. Every required checklist item must be done. This includes the
   //    GitHub link for CS and Computer Engineering, since it's marked
   //    required for juniors and seniors in those majors.
   for (const item of result.majorChecklist) {

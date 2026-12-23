@@ -23,7 +23,10 @@ export type CoachSummary = {
   strengths: string[];
   mainSections: SummaryLine[];
   skillsLabel: SummaryLine;
+  // Empty when code couldn't check the order (older results too).
+  sectionOrder: SummaryLine | null;
   optionalSections: SummaryLine[];
+  contentToCut: string[];
   checklistIntro: string;
   checklist: SummaryLine[];
   keywordsFound: string;
@@ -124,6 +127,19 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
     strengths: result.strengths,
     mainSections: result.structure.filter((s) => s.core).map(sectionLine),
     skillsLabel: { heading: "Skills section heading", sentences: withNote(skillsSentence, result.skillsSection.note) },
+    sectionOrder:
+      result.sectionOrder && result.sectionOrder.status !== "notChecked"
+        ? {
+            heading: "Section order",
+            sentences: withNote(
+              result.sectionOrder.status === "correct"
+                ? "Your sections are in the CPDI order."
+                : "Your sections should be reordered.",
+              result.sectionOrder.status === "correct" ? "" : result.sectionOrder.note
+            ),
+          }
+        : null,
+    contentToCut: (result.contentToCut ?? []).map((c) => `"${c.quote}": ${c.suggestion}`),
     optionalSections: result.structure.filter((s) => !s.core).map(sectionLine),
     checklistIntro,
     checklist,

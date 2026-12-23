@@ -18,6 +18,7 @@ import { useResumeContext } from "../context/ResumeContext";
 import {
   FormattingCard,
   MajorChecklistCard,
+  ContentToCutCard,
   NextStepsCard,
   SpellingCard,
   StructureCard,
@@ -124,6 +125,8 @@ export default function FeedbackPage() {
               <StructureCard result={result} />
               <MajorChecklistCard result={result} major={major} classYear={classYear} />
             </div>
+
+            <ContentToCutCard items={result.contentToCut} major={major} />
 
             <NextStepsCard steps={result.nextSteps} />
             <SpellingCard items={result.spellingGrammar} />

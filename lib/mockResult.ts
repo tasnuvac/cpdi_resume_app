@@ -165,6 +165,17 @@ export const MOCK_CS_JUNIOR_NOT_READY: ResumeCheckResult = {
     C7: ["suggest", "Joining ACM or ColorStack at CCNY would add a major-related club."],
     C8: ["suggest", "A hackathon like HackCUNY would fill your Professional Development section."],
   }),
+  // Section order and content to cut (Dec 23), so the sample shows them.
+  sectionOrder: {
+    status: "fix",
+    note: "Put your sections in this order: Education, Skills, Projects, Experience. Move Skills so it comes right after Education. As an engineering student, put Projects before Experience, since your projects show more of your engineering skills. Once you have experience in your field, like an internship or research, it can go first.",
+  },
+  contentToCut: [
+    {
+      quote: "Cashier, Key Food",
+      suggestion: "Shorten this to one bullet about serving customers under pressure, so your Library Management System project has more room.",
+    },
+  ],
   keywordsFound: ["Python", "Java", "SQL"],
   keywordsToConsider: ["Git", "C++"],
   nextSteps: [

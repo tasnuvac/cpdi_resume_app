@@ -163,6 +163,12 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
         <PrintSection title="CPDI Resume Structure">
           <p className="font-bold">Main sections</p>
           <Lines lines={summary.mainSections} />
+          {summary.sectionOrder && (
+            <>
+              <p className="mt-2 font-bold">Section order</p>
+              <Lines lines={[summary.sectionOrder]} hideHeading />
+            </>
+          )}
           <p className="mt-2 font-bold">Skills section heading</p>
           <Lines lines={[summary.skillsLabel]} hideHeading />
           <p className="mt-2 font-bold">Optional sections</p>
@@ -179,6 +185,16 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
           {summary.keywordsFound && <p className="mt-2">{summary.keywordsFound}</p>}
           {summary.keywordsToConsider && <p className="mt-1">{summary.keywordsToConsider}</p>}
         </PrintSection>
+
+        {summary.contentToCut.length > 0 && (
+          <PrintSection title="Does Everything Relate to Your Major?">
+            <ul className="list-disc pl-5">
+              {summary.contentToCut.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </PrintSection>
+        )}
 
         <PrintSection title="Your Next Steps">
           <ol className="list-decimal pl-5">

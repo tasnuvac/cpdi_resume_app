@@ -152,6 +152,22 @@ export default function OptimizePage() {
             value={classYear}
             onChange={setClassYear}
             placeholder="Select your class year"
+            helpText={
+              // Graduates aren't a class year here, so they're pointed to
+              // a coaching appointment for graduates (CPDI, Dec 23).
+              <>
+                Already graduated?{" "}
+                <a
+                  href={CPDI_LINKS.bookCoaching}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#7C5CDB] underline underline-offset-2 hover:text-[#6B4CC7]"
+                >
+                  Schedule an appointment for graduates
+                </a>{" "}
+                with a CPDI career coach.
+              </>
+            }
           >
             {CLASS_YEARS.map((year) => (
               <option key={year.value} value={year.value}>
@@ -200,7 +216,7 @@ function SelectField({
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
-  helpText?: string;
+  helpText?: ReactNode;
   children: ReactNode;
 }) {
   return (

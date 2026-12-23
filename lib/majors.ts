@@ -29,6 +29,13 @@ export function brandingStatementApplies(classYear: string): boolean {
   return classYear === "Senior";
 }
 
+// Engineering students put Projects before Experience, unless their
+// experience is in their field (CPDI, Dec 23). Every Grove School of
+// Engineering major counts, Computer Science included.
+export function isEngineeringMajor(major: string): boolean {
+  return MAJOR_GROUPS.some((g) => g.school === "Grove School of Engineering" && g.majors.includes(major));
+}
+
 export function isStemMajor(major: string): boolean {
   return MAJOR_GROUPS.some((g) => STEM_SCHOOLS.includes(g.school) && g.majors.includes(major));
 }

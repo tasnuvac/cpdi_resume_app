@@ -18,7 +18,15 @@
 // like numbered questions on an exam.
 
 import { MAJOR_REQUIREMENTS, type MajorRequirement } from "./majorRequirements";
-import { UNDECLARED, isStemMajor, brandingStatementApplies } from "./majors";
+import { UNDECLARED, isStemMajor, isEngineeringMajor, brandingStatementApplies } from "./majors";
+import {
+  runCodeChecks,
+  sectionOrderNote,
+  tenseNote,
+  undatedNote,
+  gpaNote,
+  type SectionOrder,
+} from "./resumeChecks";
 
 export const MIN_RESUME_WORDS = 100;
 
@@ -234,7 +242,9 @@ The user message contains the student's major, class year, CHECK MODE, contact d
 
 PLACEHOLDERS: before you see the resume, code replaces the student's name, email, phone, street addresses, and links with [NAME], [EMAIL], [PHONE], [ADDRESS], [LINKEDIN], [GITHUB], and [LINK] to protect their privacy. Each placeholder means the real detail IS on the resume. Count it as present. Never mention placeholders or tell the student to replace one. Code writes the note about a full street address itself, so don't mention addresses.
 
-CPDI STRUCTURE, in this order, with IDs:
+CODE CHECKS: code checks four things itself and writes those notes: the order of the sections, dates on every Experience and Projects entry, past tense on bullets for entries that already ended, and whether a GPA is listed. Never comment on section order, missing dates, verb tense, or whether to list a GPA, so the feedback never repeats or contradicts code.
+
+CPDI STRUCTURE, with IDs (the IDs are not the order on the page):
 S1 Header: full name, City and State, professional email, phone, LinkedIn URL.
 S2 Branding statement (seniors only; the user message says when it isn't checked): 1-3 sentences that name the major, the kind of role sought, and the skills employers in that field want. When S2 is "missing" or "fix", end the note with one example the student could adapt, starting with "For example:". Build the example only from the major and from skills that a project, job, or class on this resume backs up.
 S3 Education: degree and major, The City College of New York, expected graduation month and year. GPA only if 3.0 or higher. If the Education section lists only a high school and not City College, S3 is "fix": say to add City College, the degree, and the expected graduation date.
@@ -270,7 +280,15 @@ RULES:
 - Be specific: when a note asks the student to change something, quote the exact words from the resume it's about, then say what to change. For example: Rename your heading "Skills" to "Technical Skills". Or: Your bullet "Assisted in organizing event supplies" could start with "Organized". Never give a change without saying exactly where it is.
 - Tone: encouraging and specific. Never use the words weak, lacking, poor, or bad. Phrase every gap as a next step.
 - In SUGGEST mode, lead the summary with structure.
-- Keep every note under 35 words, except an S2 note with a "For example:" sentence, which can be up to 60 words.`;
+- Keep every note under 35 words, except an S2 note with a "For example:" sentence, which can be up to 60 words.
+
+EXPERIENCE AND THE MAJOR (experienceRelatedToMajor): true if at least one Experience entry is an internship, research position, or job in the student's major or a closely related field (for an engineering student: engineering, software, lab, or technical work). false if the Experience section only has jobs outside the field, or there is no Experience section.
+
+CONTENT TO CUT (contentToCut): read every entry and bullet, and list up to 3 that don't relate to the student's major or the jobs it leads to, and take space that major-related content could use. For each, "quote" is the exact words from the resume (the entry's title or the bullet's first words, copied exactly), and "suggestion" is one sentence saying whether to cut it or shorten it, and why, for employers in this field. Rules:
+- Never suggest cutting the student's only experience, education, awards, or anything that relates to the major.
+- A job outside the field still shows reliability and teamwork. For freshmen and sophomores, or when it's one of only a few entries, suggest shortening it to one bullet about a skill employers in the field want, not cutting it.
+- Suggest cutting only things that add nothing for this field, like an old unrelated job when the resume already has major-related experience, or a bullet about routine duties.
+- Return an empty list if everything relates to the major.`;
 
 // ------------------------------------------------------------------
 // Contact info: detected and redacted in code before anything is sent
@@ -514,6 +532,16 @@ export const RESPONSE_SCHEMA = {
         required: ["id", "status", "note"],
       },
     },
+    experienceRelatedToMajor: { type: "boolean" },
+    contentToCut: {
+      type: "array",
+      maxItems: 3,
+      items: {
+        type: "object",
+        properties: { quote: { type: "string" }, suggestion: { type: "string" } },
+        required: ["quote", "suggestion"],
+      },
+    },
     keywordsFound: { type: "array", maxItems: 8, items: { type: "string" } },
     keywordsToConsider: { type: "array", maxItems: 5, items: { type: "string" } },
     nextSteps: { type: "array", minItems: 1, maxItems: 3, items: { type: "string" } },
@@ -534,6 +562,8 @@ export const RESPONSE_SCHEMA = {
     "structure",
     "skillsSection",
     "majorChecklist",
+    "experienceRelatedToMajor",
+    "contentToCut",
     "keywordsFound",
     "keywordsToConsider",
     "nextSteps",
@@ -555,6 +585,10 @@ export type AIResult = {
   structure: { id: StructureId; status: StructureStatus; note: string }[];
   skillsSection: { status: "correct" | "wrongLabel" | "missing"; note: string };
   majorChecklist: { id: ChecklistId; status: ChecklistStatus; note: string }[];
+  // Optional so results saved before Dec 23 (and the sample results)
+  // still work.
+  experienceRelatedToMajor?: boolean;
+  contentToCut?: { quote: string; suggestion: string }[];
   keywordsFound: string[];
   keywordsToConsider: string[];
   nextSteps: string[];
@@ -565,6 +599,8 @@ export type AIResult = {
 // and the required flag added by code.
 export type ResumeCheckResult = Omit<AIResult, "structure" | "majorChecklist"> & {
   mode: Mode;
+  // Written by code (resumeChecks.ts). Optional for older results.
+  sectionOrder?: SectionOrder;
   structure: { id: StructureId; label: string; core: boolean; status: StructureStatus; note: string }[];
   majorChecklist: (ChecklistItem & { status: ChecklistStatus; note: string })[];
 };
@@ -594,6 +630,8 @@ export function finalizeResult(
   const checkBranding = brandingStatementApplies(context.classYear);
   const structureById = firstById(raw.structure);
   const checklistById = firstById(raw.majorChecklist);
+  // Section order, dates, tense, and GPA, checked by code (Dec 23).
+  const checks = runCodeChecks(context.resumeText);
 
   // The branding statement (S2) is only checked for seniors (CPDI, Dec 2),
   // so it's left out entirely for everyone else.
@@ -628,6 +666,23 @@ export function finalizeResult(
       note = status === "present" ? linkedInNote : `${note} ${linkedInNote}`.trim();
       if (status === "present") status = "fix";
     }
+
+    // GPA (Education): a reminder to list it if it's 3.0 or higher. Code
+    // can see whether a GPA is on the resume, but not the student's GPA,
+    // so the status doesn't change.
+    if (section.id === "S3") {
+      const gpa = gpaNote(checks.gpa);
+      if (gpa && !/\bGPA\b/i.test(note)) note = `${note} ${gpa}`.trim();
+    }
+    // Dates: every Experience and Projects entry needs them.
+    const undated = checks.undated.find(
+      (u) => (u.section === "experience" && section.id === "S8") || (u.section === "projects" && section.id === "S6")
+    );
+    if (undated && status !== "notIncluded") {
+      const datesNote = undatedNote(undated.entries);
+      note = status === "present" ? datesNote : `${note} ${datesNote}`.trim();
+      status = "fix";
+    }
     return { id: section.id, label: section.label, core: section.core, status, note };
   });
 
@@ -660,9 +715,15 @@ export function finalizeResult(
     // the AI once suggested "Assisted" as the fix for "Assist in...".
     if (item.id === "C3") {
       const weak = findWeakOpener(context.resumeText);
+      const notes: string[] = [];
       if (weak) {
+        notes.push(`Your bullet "${weak}" starts with a weak opener. Start it with a stronger action verb, like "Managed", "Coordinated", or "Led", and add a result if you can.`);
+      }
+      // Tense (Dec 23): an entry that already ended uses past tense.
+      if (checks.tense) notes.push(tenseNote(checks.tense));
+      if (notes.length) {
         status = item.required ? "missing" : "suggest";
-        note = `Your bullet "${weak}" starts with a weak opener. Start it with a stronger action verb, like "Managed", "Coordinated", or "Led", and add a result if you can.`;
+        note = notes.join(" ");
       }
     }
 
@@ -715,8 +776,25 @@ export function finalizeResult(
       : step
   );
 
+  // Section order (Dec 23): Education, Skills, Experience, Projects.
+  // Engineering students put Projects first unless the AI says their
+  // experience is in their field.
+  const sectionOrder = sectionOrderNote(checks.sectionsFound, {
+    isEngineering: isEngineeringMajor(context.major),
+    experienceRelated: raw.experienceRelatedToMajor === true,
+  });
+
+  // Content to cut: each quote must really be on the resume, so the AI
+  // can't point at something the student never wrote.
+  const contentToCut = (raw.contentToCut ?? [])
+    .filter((c) => c.quote?.trim() && c.suggestion?.trim() && quotedIn(c.quote, context.resumeText) && !mentionsPlaceholder(c.quote))
+    .slice(0, 3)
+    .map((c) => ({ quote: c.quote.trim(), suggestion: cleanPlaceholders(c.suggestion) }));
+
   return {
     ...raw,
+    sectionOrder,
+    contentToCut,
     keywordsFound,
     keywordsToConsider,
     summary: cleanPlaceholders(raw.summary),
@@ -730,6 +808,21 @@ export function finalizeResult(
 }
 
 const PLACEHOLDER = /\[(NAME|EMAIL|PHONE|ADDRESS|LINKEDIN|GITHUB|LINK)\]/i;
+
+// True if the quote is on the resume, ignoring case, extra spaces, curly
+// quotes, dashes, and a trailing "..." the AI adds when it shortens one.
+function quotedIn(quote: string, text: string): boolean {
+  const norm = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/[–—]/g, "-")
+      .replace(/\s+/g, " ")
+      .trim();
+  const q = norm(quote).replace(/(\.\.\.|…)$/, "").replace(/^["']|["']$/g, "").trim();
+  return q.length >= 3 && norm(text).includes(q);
+}
 
 // True if the keyword appears in the text as its own word (so "R"
 // matches "in R" but not the r in "Bronx"; "C++" and "Node.js" work too).

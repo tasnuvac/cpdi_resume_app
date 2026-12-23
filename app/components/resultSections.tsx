@@ -139,6 +139,27 @@ export function StructureCard({ result }: { result: ResumeCheckResult }) {
         ))}
       </ul>
 
+      {/* Section order, checked by code (CPDI, Dec 23). Left out when code
+          couldn't find at least two sections to compare. */}
+      {result.sectionOrder && result.sectionOrder.status !== "notChecked" && (
+        <>
+          <SectionLabel color="text-[#7C5CDB]">SECTION ORDER</SectionLabel>
+          <ul>
+            <Row
+              label="Sections in the CPDI order"
+              badge={
+                result.sectionOrder.status === "correct" ? (
+                  <Badge tone="good">✓ Done</Badge>
+                ) : (
+                  <Badge tone="fix">Reorder</Badge>
+                )
+              }
+              note={result.sectionOrder.note}
+            />
+          </ul>
+        </>
+      )}
+
       <SectionLabel color="text-[#7C5CDB]">SKILLS SECTION LABEL</SectionLabel>
       <ul>
         <Row
@@ -236,6 +257,34 @@ function KeywordChips({ words, className }: { words: string[]; className: string
         </span>
       ))}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------
+// 5b. Content that doesn't relate to the major (hidden when there's none)
+// ------------------------------------------------------------------
+// The AI reads every entry and suggests up to 3 to cut or shorten. Code
+// already checked that each quote is really on the resume (CPDI, Dec 23).
+export function ContentToCutCard({ items, major }: {
+  items: ResumeCheckResult["contentToCut"];
+  major: string;
+}) {
+  if (!items?.length) return null;
+  const field = major === UNDECLARED ? "the field you want to go into" : major;
+  return (
+    <Card
+      title="Does Everything Relate to Your Major?"
+      subtitle={`Space on a resume is limited. These could be cut or shortened to make room for things that show your skills in ${field}.`}
+    >
+      <ul className="mt-4 space-y-3">
+        {items.map((item) => (
+          <li key={item.quote} className="rounded-xl bg-[#FBF0E3] p-4">
+            <p className="text-sm font-bold text-[#1A1523]">&ldquo;{item.quote}&rdquo;</p>
+            <p className="mt-1 text-sm text-[#5B5468]">{item.suggestion}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
