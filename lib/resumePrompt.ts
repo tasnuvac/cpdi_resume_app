@@ -28,6 +28,8 @@ import {
   locationFixLine,
   notSkillsNote,
   notSkillLine,
+  pastExpectedNote,
+  pastExpectedStep,
   undatedNote,
   undatedLine,
   gpaNote,
@@ -248,7 +250,7 @@ The user message contains the student's major, class year, CHECK MODE, contact d
 
 PLACEHOLDERS: before you see the resume, code replaces the student's name, email, phone, street addresses, and links with [NAME], [EMAIL], [PHONE], [ADDRESS], [LINKEDIN], [GITHUB], and [LINK] to protect their privacy. Each placeholder means the real detail IS on the resume. Count it as present. Never mention placeholders or tell the student to replace one. Code writes the note about a full street address itself, so don't mention addresses.
 
-CODE CHECKS: code checks five things itself and writes those notes: the order of the sections, dates on every Experience and Projects entry, past tense on bullets for entries that already ended, where each location is placed, and whether a GPA is listed. Never comment on section order, missing dates, verb tense, location placement, or whether to list a GPA, so the feedback never repeats or contradicts code.
+CODE CHECKS: code also checks whether an "Expected" graduation date has already passed and writes that note itself, so don't mention it. Code checks five more things itself and writes those notes: the order of the sections, dates on every Experience and Projects entry, past tense on bullets for entries that already ended, where each location is placed, and whether a GPA is listed. Never comment on section order, missing dates, verb tense, location placement, or whether to list a GPA, so the feedback never repeats or contradicts code.
 
 CPDI STRUCTURE, with IDs (the IDs are not the order on the page):
 S1 Header: full name, City and State, professional email, phone, LinkedIn URL.
@@ -703,6 +705,13 @@ export function finalizeResult(
       if (!note) note = "Your skills are listed. The skills heading note below says what to call this section.";
     }
 
+    // Graduation date already passed (Dec 23): the first thing in the
+    // Education note, since it changes how the whole resume reads.
+    if (section.id === "S3" && checks.pastExpected) {
+      note = `${pastExpectedNote(checks.pastExpected)} ${status === "present" ? "" : note}`.trim();
+      status = "fix";
+    }
+
     // GPA (Education): a reminder to list it if it's 3.0 or higher. Code
     // can see whether a GPA is on the resume, but not the student's GPA,
     // so the status doesn't change.
@@ -865,8 +874,13 @@ export function finalizeResult(
     summary: cleanPlaceholders(raw.summary),
     strengths: (raw.strengths ?? []).map(cleanPlaceholders),
     skillsSection,
-    // Never empty, so the Next Steps card always has something to do.
-    nextSteps: fixedSteps.length ? fixedSteps : ["Book a CPDI career coaching appointment to go over these results."],
+    // A graduation date that has passed goes first (Dec 23). Never empty,
+    // so the Next Steps card always has something to do.
+    nextSteps: checks.pastExpected
+      ? [pastExpectedStep(checks.pastExpected), ...fixedSteps.filter((s) => !/expected/i.test(s))].slice(0, 4)
+      : fixedSteps.length
+        ? fixedSteps
+        : ["Book a CPDI career coaching appointment to go over these results."],
     mode,
     structure,
     majorChecklist,

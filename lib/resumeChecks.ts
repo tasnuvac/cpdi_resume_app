@@ -319,6 +319,8 @@ export type CodeChecks = {
   locationFixes: LocationFix[];
   // Items in the skills section that are roles or activities, not skills.
   notSkills: string[];
+  // "Expected May 2026" when May 2026 has already passed (Dec 23).
+  pastExpected: { quote: string; date: string } | null;
   // Experience and Projects entries with no dates.
   undated: { section: "experience" | "projects"; entries: string[] }[];
   gpa: { listed: boolean; value: number | null };
@@ -406,6 +408,7 @@ export function runCodeChecks(resumeText: string, today = new Date()): CodeCheck
     bulletFixes,
     locationFixes,
     notSkills: [...new Set(skillsItems(lines, ranges).filter((item) => NOT_A_SKILL.test(item)))],
+    pastExpected: findPastExpected(resumeText, nowMonth),
     undated,
     gpa,
   };
@@ -474,6 +477,27 @@ export function bulletFixesNote(fixes: BulletFix[]): string {
         ? "Some bullets are for things that already ended, so they should be in past tense."
         : "Some bullets start with a weak opener. Start each with a strong action verb and add a result if you can.";
   return `${what} Here's exactly what to change:`;
+}
+
+// "Expected May 2026" (or "Anticipated", "Expected Graduation: May 2026")
+// with a date before this month. A year alone ("Expected 2026") counts as
+// December of that year, so it's only flagged once the year is over.
+const EXPECTED_DATE = /\b(?:expected|anticipated|exp\.)\s*(?:graduation|grad\.?|date)?\s*:?\s*((?:[A-Za-z]{3,9}\.?,?\s+)?(?:'\d{2}|(?:19|20)\d{2}))\b/i;
+
+function findPastExpected(text: string, nowMonth: number): CodeChecks["pastExpected"] {
+  const m = text.match(EXPECTED_DATE);
+  if (!m) return null;
+  const when = latestDate(m[1]);
+  if (when === null || when === "ongoing" || when >= nowMonth) return null;
+  return { quote: m[0].replace(/\s+/g, " ").trim(), date: m[1].replace(/\s+/g, " ").trim() };
+}
+
+export function pastExpectedNote(p: NonNullable<CodeChecks["pastExpected"]>): string {
+  return `Your Education section says "${p.quote}", but that date has passed. Check your graduation date: if you graduated, remove "Expected" and list just your graduation date, like "${p.date.replace(/^'/, "")}". If your graduation moved, update it to your new expected date.`;
+}
+
+export function pastExpectedStep(p: NonNullable<CodeChecks["pastExpected"]>): string {
+  return `Check your graduation date: "${p.quote}" has passed. If you graduated, remove "Expected" and list just "${p.date.replace(/^'/, "")}".`;
 }
 
 // examples: a few skills employers in the student's field look for.
