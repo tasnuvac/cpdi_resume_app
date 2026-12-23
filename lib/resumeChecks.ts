@@ -90,7 +90,7 @@ function readEntries(lines: string[]): Entry[] {
   const entries: Entry[] = [];
   let current: Entry | null = null;
   let lastWasBullet = false;
-  for (const raw of lines) {
+  for (const [i, raw] of lines.entries()) {
     const line = raw.trim();
     if (!line || /^--\s*\d+\s+of\s+\d+\s*--$/.test(line)) continue; // page markers
     if (BULLET.test(raw)) {
@@ -101,7 +101,17 @@ function readEntries(lines: string[]): Entry[] {
     }
     if (lastWasBullet && current) {
       const prev = current.bullets[current.bullets.length - 1];
-      const continues = !/[.!?;]$/.test(prev) || /^[a-z]/.test(line);
+      // A line with dates, or right above a line with dates, is the next
+      // entry's title, even when the bullet before it has no period
+      // (Dec 23: "Server, Hellbender" was read as part of a bullet).
+      const next = lines[i + 1]?.trim() ?? "";
+      // A line ending a sentence is the end of the bullet, since titles
+      // don't end with a period.
+      const startsEntry =
+        !/^[a-z]/.test(line) &&
+        !/[.!?;]$/.test(line) &&
+        (latestDate(line) !== null || (next !== "" && !BULLET.test(lines[i + 1]) && latestDate(next) !== null));
+      const continues = !startsEntry && (!/[.!?;]$/.test(prev) || /^[a-z]/.test(line));
       if (continues) {
         current.bullets[current.bullets.length - 1] = `${prev} ${line}`;
         continue;
@@ -131,7 +141,9 @@ const MONTH_YEAR =
   /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|spring|summer|fall|autumn|winter)\.?,?\s+'?((?:19|20)?\d{2})\b/gi;
 const NUMERIC_DATE = /\b(0?[1-9]|1[0-2])\/((?:19|20)\d{2})\b/g;
 const YEAR = /\b(?:19|20)\d{2}\b/g;
-const ONGOING = /\b(present|current|now|ongoing)\b/i;
+// "– Present", "to Current", "2025 - now", or "Present" at the end of the
+// line. Not the word on its own ("the current status of 600 facilities").
+const ONGOING = /(?:[-–—]|\bto|\bthrough)\s*(?:present|current|now|ongoing)\b|\b(?:present|current|ongoing)\s*\)?\s*$/i;
 
 // The latest date in some text, as a month number (year * 12 + month),
 // or "ongoing", or null if there's no date at all.
@@ -160,6 +172,8 @@ function entryName(entry: Entry): string {
   const first = entry.header[0]
     .split(/\s*\|\s*|\s{3,}|\s+-\s+/)[0]
     .replace(MONTH_YEAR, "")
+    // "– Present" left after the dates are removed
+    .replace(/\s*[-–—]?\s*\b(?:present|current|now|ongoing)\b\s*$/i, "")
     // A city and state after the name: "Yemen United FC New York, NY".
     // City words are written like names ("New York", "Bronx"), so an
     // all-caps organization name ("DENTAL CLINIC GROUP") isn't cut.
@@ -224,6 +238,10 @@ function pastTense(base: string): string {
   if (/^(plan|ship|map|scrap)$/.test(base)) return `${base}${base.slice(-1)}ed`;
   return `${base}ed`;
 }
+
+// "Developed" -> "develop", for ongoing entries. Built from the verb list,
+// so only those verbs are checked.
+const PAST_TO_BASE = new Map([...VERBS].map((v) => [pastTense(v), v]));
 
 function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
@@ -303,6 +321,8 @@ export type SectionOrder = {
 // bullet uses present tense. "weak": the bullet starts with a weak opener.
 export type BulletFix =
   | { kind: "tense"; entry: string; ended: string; word: string; fix: string }
+  // The entry is ongoing ("Present") but the bullet is in past tense.
+  | { kind: "present"; entry: string; word: string; fix: string }
   | { kind: "weak"; entry: string; ended: string | null; quote: string };
 
 export type CodeChecks = {
@@ -378,6 +398,13 @@ export function runCodeChecks(resumeText: string, today = new Date()): CodeCheck
         if (WEAK_BULLET.test(bullet)) {
           bulletFixes.push({ kind: "weak", entry: name, ended: ended ? monthName(when as number) : null, quote: opening(bullet) });
           continue;
+        }
+        // Ongoing (Dec 23): a role that's still going ("Present") uses
+        // present tense, so "Developed" becomes "Develop".
+        if (when === "ongoing") {
+          const first = bullet.split(/\s+/)[0].replace(/[^A-Za-z]/g, "");
+          const base = PAST_TO_BASE.get(first.toLowerCase());
+          if (base) bulletFixes.push({ kind: "present", entry: name, word: first, fix: capitalize(base) });
         }
         // Tense: the entry ended before this month, but the bullet starts
         // with a present-tense verb ("Motivate", "Building").
@@ -468,15 +495,12 @@ export function sectionOrderNote(
 
 // The intro sentence above the list of changes.
 export function bulletFixesNote(fixes: BulletFix[]): string {
-  const tense = fixes.some((f) => f.kind === "tense");
-  const weak = fixes.some((f) => f.kind === "weak");
-  const what =
-    tense && weak
-      ? "Some bullets start with a weak opener, and some are for things that already ended but aren't in past tense."
-      : tense
-        ? "Some bullets are for things that already ended, so they should be in past tense."
-        : "Some bullets start with a weak opener. Start each with a strong action verb and add a result if you can.";
-  return `${what} Here's exactly what to change:`;
+  const parts: string[] = [];
+  if (fixes.some((f) => f.kind === "weak")) parts.push("some bullets start with a weak opener");
+  if (fixes.some((f) => f.kind === "tense")) parts.push("some are for things that already ended, so they should be in past tense");
+  if (fixes.some((f) => f.kind === "present")) parts.push("some are for things you're still doing, so they should be in present tense");
+  const sentence = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}. Here's exactly what to change:`;
 }
 
 // "Expected May 2026" (or "Anticipated", "Expected Graduation: May 2026")
@@ -521,6 +545,7 @@ export function locationFixLine(fix: LocationFix): string {
 // One line per change, shown as a list under the note.
 export function bulletFixLine(fix: BulletFix): string {
   if (fix.kind === "tense") return `${fix.entry} ended in ${fix.ended} → change "${fix.word}" to "${fix.fix}"`;
+  if (fix.kind === "present") return `${fix.entry} is ongoing → change "${fix.word}" to "${fix.fix}"`;
   const verbs = fix.ended ? '"Managed", "Coordinated", or "Led"' : '"Manage", "Coordinate", or "Lead"';
   return `${fix.entry} → "${fix.quote}" starts with a weak opener. Start it with a strong verb, like ${verbs}`;
 }

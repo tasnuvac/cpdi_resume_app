@@ -440,7 +440,9 @@ export function buildUserMessage(params: {
   // college probably started, and the AI decides (code can't tell a high
   // school club from military service or a full-time job).
   const earlyEntries = checklist.some((i) => i.id === "C5") ? findEarlyEntries(resumeText) : null;
-  const datesText = earlyEntries
+  const datesText = earlyEntries?.returning
+    ? `\nRETURNING STUDENT: This resume has entries from 8 or more years before graduation, so this student didn't go straight from high school to college (a returning student or a veteran). Their earlier jobs are adult work, not high school content. Count something as high school content only if the resume names a high school.`
+    : earlyEntries
     ? `\nDATES TO CHECK FOR HIGH SCHOOL: The expected graduation looks like ${earlyEntries.gradYear}, so college probably started around ${earlyEntries.gradYear - 4}. ` +
       `These entries start well before that and may be from high school: ${earlyEntries.lines.map((l) => `"${l}"`).join("; ")}. ` +
       `Check each one with the high school rule (for the high school item and for experience and leadership). Military service, full-time jobs, and gap-year work are not high school content.`
@@ -481,7 +483,12 @@ ${resumeText}
 const YEAR_RANGE =
   /^(.*?)\b(?:[A-Za-z]{3,9}\.?\s+)?((?:19|20)\d{2})\s*[–—-]\s*(?:(?:[A-Za-z]{3,9}\.?\s+)?(?:19|20)\d{2}|present|current)\b/i;
 
-export function findEarlyEntries(resumeText: string): { gradYear: number; lines: string[] } | null {
+// returning: an entry starts 8 or more years before graduation, which a
+// student who went straight from high school to college can't have (it
+// would be before high school). They're a returning student, a transfer
+// later in life, or a veteran (Dec 23: a student's 2016 university job
+// and 2021 manager job were called high school content).
+export function findEarlyEntries(resumeText: string): { gradYear: number; lines: string[]; returning: boolean } | null {
   const lines = resumeText.split("\n");
   const start = lines.findIndex((l) => /^\s*EDUCATION\b/i.test(l));
   if (start < 0) return null;
@@ -492,11 +499,21 @@ export function findEarlyEntries(resumeText: string): { gradYear: number; lines:
   if (!years.length) return null;
   const gradYear = Math.max(...years);
 
-  const early = lines
-    .map((l) => ({ line: l.trim(), m: l.match(YEAR_RANGE) }))
-    .filter(({ m }) => m && Number(m[2]) <= gradYear - 5)
+  const dated = lines.map((l) => ({ line: l.trim(), m: l.match(YEAR_RANGE) })).filter(({ m }) => m);
+  const returning = dated.some(({ m }) => Number(m![2]) <= gradYear - 8);
+  const early = dated
+    .filter(({ m }) => Number(m![2]) <= gradYear - 5)
     .map(({ line }) => (line.length > 90 ? line.slice(0, 90) + "..." : line));
-  return early.length ? { gradYear, lines: early } : null;
+  return early.length ? { gradYear, lines: early, returning } : null;
+}
+
+// Names a high school as a place ("Brooklyn Technical High School",
+// "H.S."), not just the words "high school" ("mentored high school
+// interns").
+const NAMES_A_HIGH_SCHOOL = /\b[A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*)*\s+High School\b|\bhigh school (?:diploma|graduate)\b|\bH\.S\.(?=\s|$)/;
+
+export function namesAHighSchool(resumeText: string): boolean {
+  return NAMES_A_HIGH_SCHOOL.test(resumeText);
 }
 
 function yn(b: boolean) {
@@ -777,6 +794,15 @@ export function finalizeResult(
     // entry it's in ("Yemen United FC ended in June 2022 → change
     // "Motivate" to "Motivated""), not just the first one.
     let fixes: string[] | undefined = cleanFixes(got?.fixes);
+
+    // C5 (high school): a returning student's resume that never names a
+    // high school has no high school content (Dec 23).
+    if (item.id === "C5" && findEarlyEntries(context.resumeText)?.returning && !namesAHighSchool(context.resumeText)) {
+      status = "present";
+      note = "Nothing on your resume is from high school.";
+      fixes = undefined;
+    }
+
     if (item.id === "C3") {
       if (checks.bulletFixes.length) {
         status = item.required ? "missing" : "suggest";
