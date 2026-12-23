@@ -29,6 +29,18 @@ export function brandingStatementApplies(classYear: string): boolean {
   return classYear === "Senior";
 }
 
+// "Does Everything Relate to Your Major?" (CPDI, Dec 23): juniors and
+// seniors get up to 3 suggestions to cut or shorten. Freshmen and
+// sophomores are still building experience, so anything they have counts:
+// they get BUILDING_CONTENT_NOTE instead. Used by the prompt,
+// finalizeResult, the results page, and the coach summary, so they agree.
+export function contentToCutApplies(classYear: string): boolean {
+  return classYear !== "Freshman" && classYear !== "Sophomore";
+}
+
+export const BUILDING_CONTENT_NOTE =
+  "Everything you have counts right now. As you start doing things related to your major, like class projects, research, a lab, or a club in your field, add them to your resume. Once you have more, you can shorten or remove things that don't relate to your major.";
+
 // Engineering students put Projects before Experience, unless their
 // experience is in their field (CPDI, Dec 23). Every Grove School of
 // Engineering major counts, Computer Science included.

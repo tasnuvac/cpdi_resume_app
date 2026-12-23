@@ -12,7 +12,7 @@ import type { ResumeCheckResult } from "./resumePrompt";
 import { getBuildingTips, getReadiness } from "./readiness";
 import { getPrograms } from "./programs";
 import { FORMATTING_SELF_CHECK } from "./formattingChecklist";
-import { UNDECLARED } from "./majors";
+import { UNDECLARED, BUILDING_CONTENT_NOTE, contentToCutApplies } from "./majors";
 
 export type SummaryLine = { heading: string; sentences: string[] };
 
@@ -139,7 +139,9 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
             ),
           }
         : null,
-    contentToCut: (result.contentToCut ?? []).map((c) => `"${c.quote}": ${c.suggestion}`),
+    contentToCut: contentToCutApplies(classYear)
+      ? (result.contentToCut ?? []).map((c) => `"${c.quote}": ${c.suggestion}`)
+      : [BUILDING_CONTENT_NOTE],
     optionalSections: result.structure.filter((s) => !s.core).map(sectionLine),
     checklistIntro,
     checklist,

@@ -18,7 +18,7 @@
 // like numbered questions on an exam.
 
 import { MAJOR_REQUIREMENTS, type MajorRequirement } from "./majorRequirements";
-import { UNDECLARED, isStemMajor, isEngineeringMajor, brandingStatementApplies } from "./majors";
+import { UNDECLARED, isStemMajor, isEngineeringMajor, brandingStatementApplies, contentToCutApplies } from "./majors";
 import {
   runCodeChecks,
   sectionOrderNote,
@@ -284,9 +284,9 @@ RULES:
 
 EXPERIENCE AND THE MAJOR (experienceRelatedToMajor): true if at least one Experience entry is an internship, research position, or job in the student's major or a closely related field (for an engineering student: engineering, software, lab, or technical work). false if the Experience section only has jobs outside the field, or there is no Experience section.
 
-CONTENT TO CUT (contentToCut): read every entry and bullet, and list up to 3 that don't relate to the student's major or the jobs it leads to, and take space that major-related content could use. For each, "quote" is the exact words from the resume (the entry's title or the bullet's first words, copied exactly), and "suggestion" is one sentence saying whether to cut it or shorten it, and why, for employers in this field. Rules:
+CONTENT TO CUT (contentToCut, juniors and seniors only; the user message says when it isn't checked): read every entry and bullet, and list up to 3 that don't relate to the student's major or the jobs it leads to, and take space that major-related content could use. For each, "quote" is the exact words from the resume (the entry's title or the bullet's first words, copied exactly), and "suggestion" is one sentence saying whether to cut it or shorten it, and why, for employers in this field. Rules:
 - Never suggest cutting the student's only experience, education, awards, or anything that relates to the major.
-- A job outside the field still shows reliability and teamwork. For freshmen and sophomores, or when it's one of only a few entries, suggest shortening it to one bullet about a skill employers in the field want, not cutting it.
+- A job outside the field still shows reliability and teamwork. When it's one of only a few entries, suggest shortening it to one bullet about a skill employers in the field want, not cutting it.
 - Suggest cutting only things that add nothing for this field, like an old unrelated job when the resume already has major-related experience, or a bullet about routine duties.
 - Return an empty list if everything relates to the major.`;
 
@@ -449,6 +449,10 @@ SKILLS LABEL: ${describeSkillsLabel(req?.skillsLabel)}${datesText}${
     brandingStatementApplies(classYear)
       ? ""
       : `\nBRANDING STATEMENT: not checked for ${classYear === "Freshman" ? "freshmen" : `${classYear.toLowerCase()}s`}. Return S2 as "notIncluded" and don't mention a branding statement anywhere.`
+  }${
+    contentToCutApplies(classYear)
+      ? ""
+      : `\nCONTENT TO CUT: not checked for ${classYear === "Freshman" ? "freshmen" : "sophomores"}. Return contentToCut as an empty list, and never suggest cutting or shortening anything in other notes.`
   }
 
 CHECKLIST:
@@ -785,8 +789,9 @@ export function finalizeResult(
   });
 
   // Content to cut: each quote must really be on the resume, so the AI
-  // can't point at something the student never wrote.
-  const contentToCut = (raw.contentToCut ?? [])
+  // can't point at something the student never wrote. Never for
+  // freshmen or sophomores (see contentToCutApplies).
+  const contentToCut = (contentToCutApplies(context.classYear) ? raw.contentToCut ?? [] : [])
     .filter((c) => c.quote?.trim() && c.suggestion?.trim() && quotedIn(c.quote, context.resumeText) && !mentionsPlaceholder(c.quote))
     .slice(0, 3)
     .map((c) => ({ quote: c.quote.trim(), suggestion: cleanPlaceholders(c.suggestion) }));

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { ChecklistStatus, ResumeCheckResult, StructureStatus } from "../../lib/resumePrompt";
 import { FORMATTING_SELF_CHECK } from "../../lib/formattingChecklist";
-import { UNDECLARED } from "../../lib/majors";
+import { UNDECLARED, BUILDING_CONTENT_NOTE, contentToCutApplies } from "../../lib/majors";
 
 // The building blocks of the results page. Each card reads one part of
 // the result, so the page itself only decides the layout.
@@ -263,12 +263,23 @@ function KeywordChips({ words, className }: { words: string[]; className: string
 // ------------------------------------------------------------------
 // 5b. Content that doesn't relate to the major (hidden when there's none)
 // ------------------------------------------------------------------
-// The AI reads every entry and suggests up to 3 to cut or shorten. Code
-// already checked that each quote is really on the resume (CPDI, Dec 23).
-export function ContentToCutCard({ items, major }: {
+// Juniors and seniors: the AI reads every entry and suggests up to 3 to
+// cut or shorten. Code already checked that each quote is really on the
+// resume. Freshmen and sophomores: a fixed note to keep adding things
+// from their major, since everything they have counts for now (CPDI,
+// Dec 23).
+export function ContentToCutCard({ items, major, classYear }: {
   items: ResumeCheckResult["contentToCut"];
   major: string;
+  classYear: string;
 }) {
+  if (!contentToCutApplies(classYear)) {
+    return (
+      <Card title="Does Everything Relate to Your Major?">
+        <p className="mt-3 rounded-xl bg-[#F3EFFC] p-4 text-sm text-[#1A1523]">{BUILDING_CONTENT_NOTE}</p>
+      </Card>
+    );
+  }
   if (!items?.length) return null;
   const field = major === UNDECLARED ? "the field you want to go into" : major;
   return (

@@ -126,7 +126,7 @@ export default function FeedbackPage() {
               <MajorChecklistCard result={result} major={major} classYear={classYear} />
             </div>
 
-            <ContentToCutCard items={result.contentToCut} major={major} />
+            <ContentToCutCard items={result.contentToCut} major={major} classYear={classYear} />
 
             <NextStepsCard steps={result.nextSteps} />
             <SpellingCard items={result.spellingGrammar} />
