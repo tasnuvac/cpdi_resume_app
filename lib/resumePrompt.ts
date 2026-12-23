@@ -22,8 +22,12 @@ import { UNDECLARED, isStemMajor, isEngineeringMajor, brandingStatementApplies, 
 import {
   runCodeChecks,
   sectionOrderNote,
-  tenseNote,
+  bulletFixesNote,
+  bulletFixLine,
+  locationFixesNote,
+  locationFixLine,
   undatedNote,
+  undatedLine,
   gpaNote,
   type SectionOrder,
 } from "./resumeChecks";
@@ -242,7 +246,7 @@ The user message contains the student's major, class year, CHECK MODE, contact d
 
 PLACEHOLDERS: before you see the resume, code replaces the student's name, email, phone, street addresses, and links with [NAME], [EMAIL], [PHONE], [ADDRESS], [LINKEDIN], [GITHUB], and [LINK] to protect their privacy. Each placeholder means the real detail IS on the resume. Count it as present. Never mention placeholders or tell the student to replace one. Code writes the note about a full street address itself, so don't mention addresses.
 
-CODE CHECKS: code checks four things itself and writes those notes: the order of the sections, dates on every Experience and Projects entry, past tense on bullets for entries that already ended, and whether a GPA is listed. Never comment on section order, missing dates, verb tense, or whether to list a GPA, so the feedback never repeats or contradicts code.
+CODE CHECKS: code checks five things itself and writes those notes: the order of the sections, dates on every Experience and Projects entry, past tense on bullets for entries that already ended, where each location is placed, and whether a GPA is listed. Never comment on section order, missing dates, verb tense, location placement, or whether to list a GPA, so the feedback never repeats or contradicts code.
 
 CPDI STRUCTURE, with IDs (the IDs are not the order on the page):
 S1 Header: full name, City and State, professional email, phone, LinkedIn URL.
@@ -275,8 +279,10 @@ RULES:
 - Employers: when you point out a gap, say why employers in this field care about it, in a few words.
 - Never tell the student to change their degree, major, school, job titles, or dates. Those are facts about the student, not formatting. The one exception: if the school is written only as "CUNY" or "The City University of New York", say to write the full name of their college, for example "The City College of New York". If the degree on the resume doesn't match the MAJOR in the user message (for example, the resume says Chemical Engineering but MAJOR is Mechanical Engineering), say once in the summary: "Your resume lists [the degree on the resume], but you chose [MAJOR]. If that's not your major, check again with your major selected." Then judge the resume against MAJOR as usual, without asking them to change the degree.
 - Strengths: each one names the part of the resume and says in a few words why it's strong for employers, not just a copied bullet.
+- Never say "CPDI format", "CPDI structure", or "CPDI order" to the student. These are the formats employers expect, so say what employers expect.
 - Never write the check mode words (SUGGEST, REQUIRED, CHECK MODE) in any text the student sees.
 - Never write the IDs (S1-S10, C1-C9) in any text the student sees. Use the section or item name, like "Education" or "Header".
+- Lists (fixes): when a note asks for two or more changes, write one short intro sentence in "note" and put each change in "fixes", one per item, written as: where it is → what to change, quoting the exact words from the resume. For example: "Yemen United FC → change "Motivate" to "Motivated"". With one change or none, leave "fixes" empty and put it in the note.
 - Be specific: when a note asks the student to change something, quote the exact words from the resume it's about, then say what to change. For example: Rename your heading "Skills" to "Technical Skills". Or: Your bullet "Assisted in organizing event supplies" could start with "Organized". Never give a change without saying exactly where it is.
 - Tone: encouraging and specific. Never use the words weak, lacking, poor, or bad. Phrase every gap as a next step.
 - In SUGGEST mode, lead the summary with structure.
@@ -409,7 +415,7 @@ export function buildUserMessage(params: {
     // on a major (action verbs, high school content, professional
     // development), so they still get feedback on their bullets. An
     // intended major adds up to 3 field items. All are suggestions only.
-    req = intendedMajor ? MAJOR_REQUIREMENTS[intendedMajor] : undefined;
+    req = intendedMajor ? withSkillsLabel(MAJOR_REQUIREMENTS[intendedMajor], resumeText) : undefined;
     const fieldItems = req
       ? buildChecklist(req, classYear, intendedMajor ?? major).filter((i) => ["C1", "C2", "C7"].includes(i.id))
       : [];
@@ -420,7 +426,7 @@ export function buildUserMessage(params: {
       ? `Undeclared, intended major: ${intendedMajor}. Check structure first.`
       : "Undeclared, no intended major. Check structure first, then the general checklist items.";
   } else {
-    req = MAJOR_REQUIREMENTS[major];
+    req = withSkillsLabel(MAJOR_REQUIREMENTS[major], resumeText);
     if (req) checklist = buildChecklist(req, classYear, major);
     else note = "No major requirements on file. Check structure only.";
   }
@@ -511,6 +517,7 @@ export const RESPONSE_SCHEMA = {
           id: { type: "string", enum: STRUCTURE_IDS },
           status: { type: "string", enum: ["present", "fix", "missing", "notIncluded"] },
           note: { type: "string" },
+          fixes: { type: "array", maxItems: 6, items: { type: "string" } },
         },
         required: ["id", "status", "note"],
       },
@@ -532,6 +539,7 @@ export const RESPONSE_SCHEMA = {
           id: { type: "string", enum: [...CHECKLIST_IDS] },
           status: { type: "string", enum: ["present", "suggest", "missing"] },
           note: { type: "string" },
+          fixes: { type: "array", maxItems: 6, items: { type: "string" } },
         },
         required: ["id", "status", "note"],
       },
@@ -586,9 +594,9 @@ export type AIResult = {
   isResume: boolean;
   summary: string;
   strengths: string[];
-  structure: { id: StructureId; status: StructureStatus; note: string }[];
+  structure: { id: StructureId; status: StructureStatus; note: string; fixes?: string[] }[];
   skillsSection: { status: "correct" | "wrongLabel" | "missing"; note: string };
-  majorChecklist: { id: ChecklistId; status: ChecklistStatus; note: string }[];
+  majorChecklist: { id: ChecklistId; status: ChecklistStatus; note: string; fixes?: string[] }[];
   // Optional so results saved before Dec 23 (and the sample results)
   // still work.
   experienceRelatedToMajor?: boolean;
@@ -605,8 +613,9 @@ export type ResumeCheckResult = Omit<AIResult, "structure" | "majorChecklist"> &
   mode: Mode;
   // Written by code (resumeChecks.ts). Optional for older results.
   sectionOrder?: SectionOrder;
-  structure: { id: StructureId; label: string; core: boolean; status: StructureStatus; note: string }[];
-  majorChecklist: (ChecklistItem & { status: ChecklistStatus; note: string })[];
+  structure: { id: StructureId; label: string; core: boolean; status: StructureStatus; note: string; fixes?: string[] }[];
+  // fixes: a list of exact changes shown under the note (Dec 23).
+  majorChecklist: (ChecklistItem & { status: ChecklistStatus; note: string; fixes?: string[] })[];
 };
 
 // ------------------------------------------------------------------
@@ -650,25 +659,46 @@ export function finalizeResult(
       got?.note ?? (section.core ? "Couldn't find this section. Make sure it has a clear heading." : "")
     );
 
+    // The AI's list of changes, if it gave one (Dec 23: two or more
+    // changes are shown as a list under the note).
+    let fixes = cleanFixes(got?.fixes);
+    // Adds one of code's own changes: as a list line when there's already
+    // a list, otherwise in the note. When the AI said "present", code's
+    // note replaces the AI's.
+    const addCodeChange = (sentence: string, listLine: string) => {
+      if (fixes.length) fixes.push(listLine);
+      else note = status === "present" ? sentence : `${note} ${sentence}`.trim();
+      status = "fix";
+    };
+
     // Full street address in the header: code writes this note itself
     // (CPDI headers only need city and state), using the student's own
     // city as the example when code found one.
     if (section.id === "S1" && contact.hasStreetAddress) {
-      const addressNote = `You don't need your full address on your resume. Just your city and state, like "${contact.cityState ?? "Brooklyn, NY"}".`;
-      if (status === "present") {
-        status = "fix";
-        note = addressNote;
-      } else {
-        note = `${note} ${addressNote}`.trim();
-      }
+      const example = contact.cityState ?? "Brooklyn, NY";
+      addCodeChange(
+        `You don't need your full address on your resume. Just your city and state, like "${example}".`,
+        `Header → replace your full address with just your city and state, like "${example}"`
+      );
     }
     // LinkedIn is part of the CPDI header. Code knows for sure whether
     // it's there (it found the link before redacting it), so the AI can't
-    // pass a header without one or flag one that's there.
-    if (section.id === "S1" && !contact.hasLinkedIn && !/linkedin/i.test(note)) {
-      const linkedInNote = "Add your LinkedIn URL to your header. Employers look you up there.";
-      note = status === "present" ? linkedInNote : `${note} ${linkedInNote}`.trim();
-      if (status === "present") status = "fix";
+    // pass a header without one or flag one that's there. The AI's list
+    // is checked too, so it isn't said twice.
+    if (section.id === "S1" && !contact.hasLinkedIn && !/linkedin/i.test(`${note} ${fixes.join(" ")}`)) {
+      addCodeChange("Add your LinkedIn URL to your header. Employers look you up there.", "Header → add your LinkedIn URL. Employers look you up there");
+    }
+
+    // Qualifications: the heading's name is judged only in the skills
+    // label row, which code writes. The AI sometimes asks to rename it
+    // here too (to a different name), so those sentences are removed.
+    if (section.id === "S5" && /\brename\b/i.test(note)) {
+      note = note
+        .split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !/\brename\b/i.test(sentence))
+        .join(" ")
+        .trim();
+      if (!note) note = "Your skills are listed. The skills heading note below says what to call this section.";
     }
 
     // GPA (Education): a reminder to list it if it's 3.0 or higher. Code
@@ -678,16 +708,24 @@ export function finalizeResult(
       const gpa = gpaNote(checks.gpa);
       if (gpa && !/\bGPA\b/i.test(note)) note = `${note} ${gpa}`.trim();
     }
+    // Code's own lists are added after the AI's. When the AI said "present",
+    // code's note replaces the AI's.
+    const addCodeList = (codeNote: string, lines: string[]) => {
+      note = status === "present" ? codeNote : `${note} ${codeNote}`.trim();
+      status = "fix";
+      fixes = [...fixes, ...lines];
+    };
     // Dates: every Experience and Projects entry needs them.
     const undated = checks.undated.find(
       (u) => (u.section === "experience" && section.id === "S8") || (u.section === "projects" && section.id === "S6")
     );
-    if (undated && status !== "notIncluded") {
-      const datesNote = undatedNote(undated.entries);
-      note = status === "present" ? datesNote : `${note} ${datesNote}`.trim();
-      status = "fix";
+    if (undated && status !== "notIncluded") addCodeList(undatedNote(), undated.entries.map(undatedLine));
+    // Locations (Dec 23): right after the name, under Experience.
+    if (section.id === "S8" && checks.locationFixes.length && status !== "notIncluded") {
+      addCodeList(locationFixesNote(), checks.locationFixes.map(locationFixLine));
     }
-    return { id: section.id, label: section.label, core: section.core, status, note };
+    const row = { id: section.id, label: section.label, core: section.core, status, note };
+    return fixes.length ? { ...row, fixes: capFixes(fixes) } : row;
   });
 
   const majorChecklist = checklist.map((item) => {
@@ -717,17 +755,24 @@ export function finalizeResult(
     // can't be "Done", and the note quotes the bullet.
     // Code's note is also used when the AI already flagged it, because
     // the AI once suggested "Assisted" as the fix for "Assist in...".
+    // Dec 23: every bullet that needs a change is listed, each with the
+    // entry it's in ("Yemen United FC ended in June 2022 → change
+    // "Motivate" to "Motivated""), not just the first one.
+    let fixes: string[] | undefined = cleanFixes(got?.fixes);
     if (item.id === "C3") {
-      const weak = findWeakOpener(context.resumeText);
-      const notes: string[] = [];
-      if (weak) {
-        notes.push(`Your bullet "${weak}" starts with a weak opener. Start it with a stronger action verb, like "Managed", "Coordinated", or "Led", and add a result if you can.`);
-      }
-      // Tense (Dec 23): an entry that already ended uses past tense.
-      if (checks.tense) notes.push(tenseNote(checks.tense));
-      if (notes.length) {
+      if (checks.bulletFixes.length) {
         status = item.required ? "missing" : "suggest";
-        note = notes.join(" ");
+        note = bulletFixesNote(checks.bulletFixes);
+        fixes = checks.bulletFixes.map(bulletFixLine);
+      } else {
+        // No entries found (a resume with no clear headings): the old
+        // line-by-line scan still catches a weak opener.
+        const weak = findWeakOpener(context.resumeText);
+        if (weak) {
+          status = item.required ? "missing" : "suggest";
+          fixes = undefined;
+          note = `Your bullet "${weak}" starts with a weak opener. Start it with a stronger action verb, like "Managed", "Coordinated", or "Led", and add a result if you can.`;
+        }
       }
     }
 
@@ -741,7 +786,9 @@ export function finalizeResult(
       if (namesUnlistedTech(note, context.resumeText)) note = C9_GENERAL_NOTE;
       note = `${note} ${C9_REASSURANCE}`.trim();
     }
-    return { ...item, status, note };
+    // A "Done" item has nothing to change.
+    if (status === "present") fixes = undefined;
+    return fixes?.length ? { ...item, status, note, fixes: capFixes(fixes) } : { ...item, status, note };
   });
 
   // Safety net for the same mix-up: a next step that mentions a
@@ -774,11 +821,15 @@ export function finalizeResult(
   );
   const skillsStep = skillsSection.note.split(/(?<=\.)\s/)[0];
   const label = context.skillsLabel ? SKILLS_HEADINGS[context.skillsLabel] : undefined;
-  const fixedSteps = nextSteps.map((step) =>
-    skillsSection.status === "wrongLabel" && label && /rename|heading/i.test(step) && step.includes(`"${label}"`)
-      ? skillsStep
-      : step
-  );
+  // A step counts as "about the skills heading" when it says rename or
+  // heading and quotes any skills heading name ("Technical Skills" in a
+  // step for a student whose heading should be "Skills" included).
+  const aboutSkillsHeading = (step: string) =>
+    /rename|heading/i.test(step) && Object.values(SKILLS_HEADINGS).some((h) => step.includes(`"${h}"`));
+  const fixedSteps = nextSteps
+    // Heading already right: a step asking to rename it is wrong.
+    .filter((step) => !(skillsSection.status === "correct" && aboutSkillsHeading(step)))
+    .map((step) => (skillsSection.status === "wrongLabel" && label && aboutSkillsHeading(step) ? skillsStep : step));
 
   // Section order (Dec 23): Education, Skills, Experience, Projects.
   // Engineering students put Projects first unless the AI says their
@@ -805,7 +856,8 @@ export function finalizeResult(
     summary: cleanPlaceholders(raw.summary),
     strengths: (raw.strengths ?? []).map(cleanPlaceholders),
     skillsSection,
-    nextSteps: fixedSteps,
+    // Never empty, so the Next Steps card always has something to do.
+    nextSteps: fixedSteps.length ? fixedSteps : ["Book a CPDI career coaching appointment to go over these results."],
     mode,
     structure,
     majorChecklist,
@@ -813,6 +865,20 @@ export function finalizeResult(
 }
 
 const PLACEHOLDER = /\[(NAME|EMAIL|PHONE|ADDRESS|LINKEDIN|GITHUB|LINK)\]/i;
+
+// Most changes listed under one item at once.
+const MAX_BULLET_FIXES = 8;
+
+// The AI's list of changes, cleaned like its notes: placeholders and IDs
+// removed, empty lines dropped.
+function cleanFixes(fixes: string[] | undefined): string[] {
+  return (fixes ?? []).filter((f) => f?.trim() && !mentionsPlaceholder(f)).map(cleanPlaceholders);
+}
+
+function capFixes(fixes: string[]): string[] {
+  const more = fixes.length - MAX_BULLET_FIXES;
+  return more > 0 ? [...fixes.slice(0, MAX_BULLET_FIXES), `…and ${more} more like these`] : fixes;
+}
 
 // True if the quote is on the resume, ignoring case, extra spaces, curly
 // quotes, dashes, and a trailing "..." the AI adds when it shortens one.
@@ -915,15 +981,56 @@ function cleanPlaceholders(text: string): string {
 // Qualities and Languages. The heading itself is "Key Skills".
 const SKILLS_HEADINGS: Record<string, string> = {
   "Technical Skills": "Technical Skills",
+  // Technical Skills majors whose skills section also lists spoken
+  // languages (see withSkillsLabel).
+  Skills: "Skills",
   "Lab Skills": "Lab Skills",
   "Key Skills first": "Key Skills",
 };
+
+// Spoken languages in the skills section (CPDI, Dec 23): "Technical
+// Skills" is only for technical tools, so when the section also lists
+// languages the student speaks ("Languages: Arabic, English"), the
+// heading should be "Skills". "Programming Languages: Python" and
+// "Languages: Python, Java" don't count: the line has to start with
+// "Languages" and name a spoken language or how well it's spoken.
+const SPOKEN_LANGUAGES =
+  /\b(english|spanish|arabic|french|bengali|bangla|hindi|urdu|punjabi|mandarin|chinese|cantonese|korean|japanese|russian|ukrainian|polish|portuguese|italian|german|greek|hebrew|yiddish|turkish|persian|farsi|haitian creole|creole|tagalog|vietnamese|thai|swahili|yoruba|igbo|hausa|amharic|somali|albanian|serbian|croatian|romanian|dutch|nepali|tamil|telugu|gujarati|asl|sign language|fluent|native|bilingual|conversational|proficien\w*)\b/i;
+
+export function spokenLanguagesLine(resumeText: string): string | null {
+  for (const line of resumeText.split("\n")) {
+    const m = line.match(/^\s*(?:[•●▪◦*∗\-–]\s*)?languages?\s*:\s*(.+)$/i);
+    if (m && SPOKEN_LANGUAGES.test(m[1])) return m[1].trim();
+  }
+  return null;
+}
+
+// "Arabic and English" from a languages line, for the note. Up to 3.
+const LANGUAGE_NAME =
+  /\b(english|spanish|arabic|french|bengali|bangla|hindi|urdu|punjabi|mandarin|chinese|cantonese|korean|japanese|russian|ukrainian|polish|portuguese|italian|german|greek|hebrew|yiddish|turkish|persian|farsi|haitian creole|tagalog|vietnamese|thai|swahili|yoruba|igbo|hausa|amharic|somali|albanian|serbian|croatian|romanian|dutch|nepali|tamil|telugu|gujarati|asl)\b/gi;
+
+function languageNames(line: string): string {
+  const names = [...new Set([...line.matchAll(LANGUAGE_NAME)].map((m) => m[1].toLowerCase()))]
+    .slice(0, 3)
+    .map((n) => (n === "asl" ? "ASL" : n.replace(/\b\w/g, (c) => c.toUpperCase())));
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+// Swaps "Technical Skills" for "Skills" when the skills section lists
+// spoken languages. Every other label stays the same.
+function withSkillsLabel(req: MajorRequirement | undefined, resumeText: string): MajorRequirement | undefined {
+  if (req?.skillsLabel === "Technical Skills" && spokenLanguagesLine(resumeText)) return { ...req, skillsLabel: "Skills" };
+  return req;
+}
 
 // How the skills label is explained to the AI. Without this, the AI read
 // "Key Skills first" as the heading name and told students to rename
 // their heading to "Key Skills first".
 function describeSkillsLabel(label?: string): string {
   if (!label) return "any clear skills label";
+  if (label === "Skills")
+    return '"Skills". The skills section lists languages the student speaks, so the heading is "Skills", not "Technical Skills", which is only for technical tools.';
   if (label === "Key Skills first")
     return '"Key Skills". In the Qualifications section, the "Key Skills" line comes first, before Core Qualities and Languages. Never tell the student to use the words "Key Skills first".';
   return `"${label}"`;
@@ -945,7 +1052,13 @@ function checkSkillsHeading(
   const found = headingLine.test(context.resumeText);
 
   if (found && section.status !== "correct") {
-    return { status: "correct", note: `Your skills heading is "${label}", which is right for ${context.major}.` };
+    return {
+      status: "correct",
+      note:
+        label === "Skills"
+          ? 'Your skills heading is "Skills", which is right because the section also lists the languages you speak.'
+          : `Your skills heading is "${label}", which is right for ${context.major}.`,
+    };
   }
   // Not found: code writes the note itself, so the wording is always
   // right ("missing" stays as is: that means there's no skills section).
@@ -967,15 +1080,26 @@ function checkSkillsHeading(
       return {
         status: "wrongLabel",
         note: current
-          ? `Rename "${current}" to "Key Skills" and make it the first line in ${where}. That's the CPDI format ${context.major} employers expect.`
-          : `Start ${where} with a line called "Key Skills" that lists your main skills. That's the CPDI format ${context.major} employers expect.`,
+          ? `Rename "${current}" to "Key Skills" and make it the first line in ${where}. That's the format ${context.major} employers expect.`
+          : `Start ${where} with a line called "Key Skills" that lists your main skills. That's the format ${context.major} employers expect.`,
+      };
+    }
+    if (label === "Skills") {
+      // Name the languages they listed, so the reason is clear.
+      const languages = languageNames(spokenLanguagesLine(context.resumeText) ?? "");
+      const why = `Your skills section also lists the languages you speak${languages ? `, like ${languages}` : ""}, and "Technical Skills" is only for technical tools.`;
+      return {
+        status: "wrongLabel",
+        note: current
+          ? `Rename your heading "${current}" to "Skills". ${why}`
+          : `Name your skills heading "Skills". ${why}`,
       };
     }
     return {
       status: "wrongLabel",
       note: current
-        ? `Rename your heading "${current}" to "${label}". That's the heading CPDI and ${context.major} employers expect.`
-        : `Name your skills heading "${label}". That's the heading CPDI and ${context.major} employers expect.`,
+        ? `Rename your heading "${current}" to "${label}". That's the heading ${context.major} employers expect.`
+        : `Name your skills heading "${label}". That's the heading ${context.major} employers expect.`,
     };
   }
   return section;

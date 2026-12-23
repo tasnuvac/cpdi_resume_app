@@ -266,6 +266,13 @@ function Lines({ lines, hideHeading = false }: { lines: SummaryLine[]; hideHeadi
         <li key={line.heading} className="break-inside-avoid">
           {!hideHeading && <span className="font-bold">{line.heading}: </span>}
           {line.sentences.join(" ")}
+          {line.list && line.list.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">
+              {line.list.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
         </li>
       ))}
     </ul>

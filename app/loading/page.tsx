@@ -146,7 +146,7 @@ export default function LoadingPage() {
           Reading through your resume...
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#5B5468]">
-          We&apos;re checking the CPDI structure and what employers expect for
+          We&apos;re checking your resume structure and what employers expect for
           your major and class year.
         </p>
         {major && classYear && (

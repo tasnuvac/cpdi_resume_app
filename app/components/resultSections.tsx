@@ -69,11 +69,13 @@ function SectionLabel({ color, children }: { color: string; children: ReactNode 
 }
 
 // One row in a checklist: name, badge, and the AI's note underneath.
-function Row({ label, tag, badge, note, muted = false }: {
+function Row({ label, tag, badge, note, list, muted = false }: {
   label: string;
   tag?: string;
   badge: ReactNode;
   note?: string;
+  // Exact changes, shown as a list under the note (Dec 23).
+  list?: string[];
   muted?: boolean;
 }) {
   return (
@@ -86,6 +88,16 @@ function Row({ label, tag, badge, note, muted = false }: {
         {badge}
       </div>
       {note && <p className="mt-1 text-sm text-[#5B5468]">{note}</p>}
+      {list && list.length > 0 && (
+        <ul className="mt-2 space-y-1.5 rounded-xl bg-[#FBF0E3] p-3">
+          {list.map((line) => (
+            <li key={line} className="flex gap-2 text-sm text-[#1A1523]">
+              <span aria-hidden="true" className="text-[#B4711F]">•</span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   );
 }
@@ -146,7 +158,7 @@ export function StructureCard({ result }: { result: ResumeCheckResult }) {
           <SectionLabel color="text-[#7C5CDB]">SECTION ORDER</SectionLabel>
           <ul>
             <Row
-              label="Sections in the CPDI order"
+              label="Sections in the order employers expect"
               badge={
                 result.sectionOrder.status === "correct" ? (
                   <Badge tone="good">✓ Done</Badge>
@@ -182,6 +194,7 @@ export function StructureCard({ result }: { result: ResumeCheckResult }) {
             muted={s.status === "notIncluded"}
             badge={<Badge tone={STRUCTURE_BADGES[s.status].tone}>{STRUCTURE_BADGES[s.status].label}</Badge>}
             note={s.note}
+            list={s.fixes}
           />
         ))}
       </ul>
@@ -217,6 +230,7 @@ export function MajorChecklistCard({ result, major, classYear }: {
               tag={item.required ? "Required" : undefined}
               badge={<Badge tone={CHECKLIST_BADGES[item.status].tone}>{CHECKLIST_BADGES[item.status].label}</Badge>}
               note={item.note}
+              list={item.fixes}
             />
           ))}
         </ul>

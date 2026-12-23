@@ -14,7 +14,8 @@ import { getPrograms } from "./programs";
 import { FORMATTING_SELF_CHECK } from "./formattingChecklist";
 import { UNDECLARED, BUILDING_CONTENT_NOTE, contentToCutApplies } from "./majors";
 
-export type SummaryLine = { heading: string; sentences: string[] };
+// list: exact changes, printed as a list under the sentences.
+export type SummaryLine = { heading: string; sentences: string[]; list?: string[] };
 
 export type CoachSummary = {
   nextStep: string[];
@@ -84,7 +85,7 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
       missing: "This section is missing from your resume.",
       notIncluded: "You don't have this section. It's optional.",
     }[s.status];
-    return { heading: s.label, sentences: withNote(sentence, s.note) };
+    return { heading: s.label, sentences: withNote(sentence, s.note), list: s.fixes };
   };
 
   const skillsSentence = {
@@ -103,7 +104,7 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
         : item.status === "missing"
           ? `This is required for ${year}s and isn't on your resume yet.`
           : "This is a suggestion, not a requirement.";
-    return { heading: item.label, sentences: withNote(sentence, item.note) };
+    return { heading: item.label, sentences: withNote(sentence, item.note), list: item.fixes };
   });
 
   const required = result.majorChecklist.filter((i) => i.required);
@@ -133,7 +134,7 @@ export function buildCoachSummary(result: ResumeCheckResult, major: string, clas
             heading: "Section order",
             sentences: withNote(
               result.sectionOrder.status === "correct"
-                ? "Your sections are in the CPDI order."
+                ? "Your sections are in the order employers expect."
                 : "Your sections should be reordered.",
               result.sectionOrder.status === "correct" ? "" : result.sectionOrder.note
             ),

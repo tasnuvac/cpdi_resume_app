@@ -48,7 +48,7 @@ const SECTION_HEADINGS: Record<SectionKey, RegExp> = {
 // Any other heading ends a section (so Leadership bullets aren't read as
 // Projects bullets).
 const OTHER_HEADING =
-  /^(?:relevant coursework|coursework|leadership|activities|affiliations|honors|awards|honors (?:&|and) awards|certifications|professional development|volunteer(?:ing)?(?: experience)?|languages|interests|publications|summary|profile|objective|references)\b[^\n]{0,25}$/i;
+  /^(?:relevant coursework|coursework|leadership|activities|affiliations|honors|awards|honors (?:&|and) awards|certifications|professional development|volunteer(?:ing)?(?: experience)?|languages|interests|publications|summary|profile|objective|references)\b[^\n]{0,40}$/i;
 
 const BULLET = /^[ \t]*[•●▪◦*∗‣○■□➢➤✓\-–][ \t]*/;
 
@@ -80,8 +80,10 @@ function sectionRanges(lines: string[], headings: Heading[]) {
 }
 
 // An entry is its header lines (title, organization, dates) and the
-// bullets under it. A line after a bullet is that bullet's next line
-// unless the bullet ended a sentence and this line starts with a capital.
+// bullets under it. A line after a bullet is that bullet's next line,
+// unless the bullet ended a sentence and this line doesn't start with a
+// lowercase letter (so "153 Deli" after a finished bullet starts a new
+// entry).
 type Entry = { header: string[]; bullets: string[] };
 
 function readEntries(lines: string[]): Entry[] {
@@ -99,7 +101,7 @@ function readEntries(lines: string[]): Entry[] {
     }
     if (lastWasBullet && current) {
       const prev = current.bullets[current.bullets.length - 1];
-      const continues = !/[.!?;]$/.test(prev) || !/^[A-Z]/.test(line);
+      const continues = !/[.!?;]$/.test(prev) || /^[a-z]/.test(line);
       if (continues) {
         current.bullets[current.bullets.length - 1] = `${prev} ${line}`;
         continue;
@@ -156,8 +158,16 @@ function monthName(monthNumber: number): string {
 // list or dates after a "|", and cut short if it's long.
 function entryName(entry: Entry): string {
   const first = entry.header[0]
-    .split(/\s*\|\s*|\s{3,}/)[0]
+    .split(/\s*\|\s*|\s{3,}|\s+-\s+/)[0]
     .replace(MONTH_YEAR, "")
+    // A city and state after the name: "Yemen United FC New York, NY".
+    // City words are written like names ("New York", "Bronx"), so an
+    // all-caps organization name ("DENTAL CLINIC GROUP") isn't cut.
+    .replace(/\s+(?:[A-Z][a-z.]+\s?){1,3},\s*[A-Z]{2}\b.*$/, "")
+    // Or just states: "CLINIC GROUP, NY, NY" (after removing a dash
+    // left where the dates were)
+    .replace(/[\s,|–—-]+$/, "")
+    .replace(/(?:,\s*[A-Z]{2}\b)+\s*$/, "")
     .replace(/\s+/g, " ")
     .replace(/[\s,|–—-]+$/, "")
     .trim();
@@ -180,7 +190,11 @@ const VERBS = new Set(
     "monitor negotiate operate optimize organize oversee perform plan prepare present prioritize process produce program promote propose " +
     "prototype provide publish recruit redesign reduce refactor research resolve review run scale schedule secure serve simulate solve " +
     "spearhead streamline structure supervise support survey synthesize teach test track train transform translate troubleshoot tutor update " +
-    "upgrade validate visualize volunteer write"
+    "upgrade validate visualize volunteer write " +
+    "advise advocate brief clean collaborate communicate compete conceptualize contribute craft decrease demonstrate distribute " +
+    "encourage engage evaluate expedite forecast foster fundraise gather greet inspect inspire instruct interpret market mediate " +
+    "motivate navigate onboard outline partner persuade pitch prepare raise recommend reconcile record refine repair report " +
+    "represent restock sell share sort stock strategize summarize unify welcome"
   ).split(" ")
 );
 
@@ -215,6 +229,44 @@ function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
+// Weak openers, in any tense (same list as the AI is given).
+const WEAK_BULLET =
+  /^(?:I was |I am )?(?:assist(?:ed|s|ing)?|help(?:ed|s|ing)?|support(?:ed|s|ing)?|work(?:ed|s|ing)? on|participat(?:e|ed|es|ing)|responsible for)\b/i;
+
+function opening(bullet: string, words = 6): string {
+  const parts = bullet.trim().split(/\s+/);
+  return parts.slice(0, words).join(" ") + (parts.length > words ? "..." : "");
+}
+
+// Locations (CPDI, Dec 23): the location goes right after the
+// organization's name ("The Braven Accelerator - New York, NY"), and the
+// right side of the line is for dates. Text from a PDF or Word file puts
+// a tab (or a wide gap) between the left and right sides of a line, so
+// code can tell which side the location is on.
+const CITY_STATE_ONLY = /^(?:[A-Z][A-Za-z.'-]*\s?){1,4},\s*[A-Z]{2}\.?$|^remote$/i;
+
+function splitSides(line: string): { left: string; right: string } | null {
+  const m = line.match(/^(.*?\S)(?:\s*\t\s*|\s{3,})(\S.*)$/);
+  return m ? { left: m[1].trim(), right: m[2].trim() } : null;
+}
+
+export type LocationFix = { entry: string; location: string; kind: "right" | "twice" };
+
+function locationFix(entry: Entry): LocationFix | null {
+  for (const line of entry.header) {
+    const sides = splitSides(line);
+    if (!sides || !CITY_STATE_ONLY.test(sides.right) || hasDateText(sides.right)) continue;
+    const name = entryName({ header: [sides.left], bullets: [] });
+    const twice = sides.left.toLowerCase().includes(sides.right.toLowerCase());
+    return { entry: name, location: sides.right, kind: twice ? "twice" : "right" };
+  }
+  return null;
+}
+
+function hasDateText(text: string): boolean {
+  return latestDate(text) !== null;
+}
+
 // ------------------------------------------------------------------
 // The checks
 // ------------------------------------------------------------------
@@ -224,6 +276,12 @@ export type SectionOrder = {
   note: string;
 };
 
+// One change to one bullet. "tense": the entry already ended but the
+// bullet uses present tense. "weak": the bullet starts with a weak opener.
+export type BulletFix =
+  | { kind: "tense"; entry: string; ended: string; word: string; fix: string }
+  | { kind: "weak"; entry: string; ended: string | null; quote: string };
+
 export type CodeChecks = {
   // The sections code found, in the order they appear on the resume.
   sectionsFound: SectionKey[];
@@ -231,8 +289,11 @@ export type CodeChecks = {
   // can say whether they relate to the major.
   hasExperience: boolean;
   hasProjects: boolean;
-  // Bullets for something that already ended, written in present tense.
-  tense: { entry: string; ended: string; word: string; fix: string } | null;
+  // Every bullet that needs a different verb (Dec 23: list each change,
+  // not just the first one).
+  bulletFixes: BulletFix[];
+  // Experience entries whose location is on the right, where dates go.
+  locationFixes: LocationFix[];
   // Experience and Projects entries with no dates.
   undated: { section: "experience" | "projects"; entries: string[] }[];
   gpa: { listed: boolean; value: number | null };
@@ -257,38 +318,54 @@ export function runCodeChecks(resumeText: string, today = new Date()): CodeCheck
   }
 
   const nowMonth = today.getFullYear() * 12 + today.getMonth();
-  let tense: CodeChecks["tense"] = null;
+  const bulletFixes: BulletFix[] = [];
+  const locationFixes: LocationFix[] = [];
   const undated: CodeChecks["undated"] = [];
+  const missingBySection: Record<"experience" | "projects", string[]> = { experience: [], projects: [] };
 
-  for (const key of ["experience", "projects"] as const) {
-    const missing: string[] = [];
-    for (const r of ranges.filter((x) => x.key === key)) {
-      const sectionLines = lines.slice(r.start, r.end);
-      const entries = readEntries(sectionLines);
-      for (const entry of entries) {
-        // Only entries with bullets are real entries (not a stray line).
-        if (entry.bullets.length === 0) continue;
-        const headerText = entry.header.join(" ");
-        const when = latestDate(headerText);
-        if (when === null) {
-          missing.push(entryName(entry));
+  // Every section with entries: Experience, Projects, and the others
+  // (Leadership, Activities, Volunteer...). Education and Skills have no
+  // bullets to check.
+  for (const r of ranges) {
+    if (r.key === "education" || r.key === "skills") continue;
+    if (r.key === "other" && /^(relevant )?coursework|^languages|^interests|^summary|^profile|^objective/i.test(r.text)) continue;
+    for (const entry of readEntries(lines.slice(r.start, r.end))) {
+      // Only entries with bullets are real entries (not a stray line).
+      if (entry.bullets.length === 0) continue;
+      const name = entryName(entry);
+      // Locations: Experience and the sections like it (Leadership,
+      // Volunteer...). Projects usually have no location.
+      if (r.key !== "projects") {
+        const loc = locationFix(entry);
+        if (loc) locationFixes.push(loc);
+      }
+      const when = latestDate(entry.header.join(" "));
+      // Dates: Experience and Projects entries must have them.
+      if (when === null) {
+        if (r.key === "experience" || r.key === "projects") missingBySection[r.key].push(name);
+      }
+      const ended = when !== null && when !== "ongoing" && when < nowMonth;
+      for (const bullet of entry.bullets) {
+        // A weak opener comes first: suggesting its past tense
+        // ("Assist" -> "Assisted") would still be a weak opener.
+        if (WEAK_BULLET.test(bullet)) {
+          bulletFixes.push({ kind: "weak", entry: name, ended: ended ? monthName(when as number) : null, quote: opening(bullet) });
           continue;
         }
-        // Tense: the entry ended before this month, but a bullet starts
-        // with a present-tense verb ("Generate", "Building").
-        if (!tense && when !== "ongoing" && when < nowMonth) {
-          for (const bullet of entry.bullets) {
-            const first = bullet.split(/\s+/)[0].replace(/[^A-Za-z]/g, "");
-            const base = presentTenseBase(first);
-            if (base) {
-              tense = { entry: entryName(entry), ended: monthName(when), word: first, fix: capitalize(pastTense(base)) };
-              break;
-            }
+        // Tense: the entry ended before this month, but the bullet starts
+        // with a present-tense verb ("Motivate", "Building").
+        if (ended) {
+          const first = bullet.split(/\s+/)[0].replace(/[^A-Za-z]/g, "");
+          const base = presentTenseBase(first);
+          if (base) {
+            bulletFixes.push({ kind: "tense", entry: name, ended: monthName(when as number), word: first, fix: capitalize(pastTense(base)) });
           }
         }
       }
     }
-    if (missing.length) undated.push({ section: key, entries: missing });
+  }
+  for (const key of ["experience", "projects"] as const) {
+    if (missingBySection[key].length) undated.push({ section: key, entries: missingBySection[key] });
   }
 
   const gpaMatch = resumeText.match(/\bG\.?P\.?A\.?\b[^0-9\n]{0,15}([0-4]\.\d{1,2})/i);
@@ -301,7 +378,8 @@ export function runCodeChecks(resumeText: string, today = new Date()): CodeCheck
     sectionsFound,
     hasExperience: sectionsFound.includes("experience"),
     hasProjects: sectionsFound.includes("projects"),
-    tense,
+    bulletFixes,
+    locationFixes,
     undated,
     gpa,
   };
@@ -345,7 +423,7 @@ export function sectionOrderNote(
   if (inOrder) {
     return {
       status: "correct",
-      note: `Your sections are in the CPDI order: ${orderText}.${flexible && found.includes("projects") && found.includes("experience") ? " Your experience relates to your major, so it can go before or after Projects." : ""}`,
+      note: `Your sections are in the order employers expect: ${orderText}.${flexible && found.includes("projects") && found.includes("experience") ? " Your experience relates to your major, so it can go before or after Projects." : ""}`,
     };
   }
 
@@ -359,13 +437,41 @@ export function sectionOrderNote(
   };
 }
 
-export function tenseNote(tense: NonNullable<CodeChecks["tense"]>): string {
-  return `Your "${tense.entry}" entry ended in ${tense.ended}, so its bullets should be in past tense. For example, change "${tense.word}" to "${tense.fix}".`;
+// The intro sentence above the list of changes.
+export function bulletFixesNote(fixes: BulletFix[]): string {
+  const tense = fixes.some((f) => f.kind === "tense");
+  const weak = fixes.some((f) => f.kind === "weak");
+  const what =
+    tense && weak
+      ? "Some bullets start with a weak opener, and some are for things that already ended but aren't in past tense."
+      : tense
+        ? "Some bullets are for things that already ended, so they should be in past tense."
+        : "Some bullets start with a weak opener. Start each with a strong action verb and add a result if you can.";
+  return `${what} Here's exactly what to change:`;
 }
 
-export function undatedNote(entries: string[]): string {
-  const list = entries.slice(0, 3).map((e) => `"${e}"`).join(", ");
-  return `Add dates to every entry, like "June 2026 – August 2026", so employers know when you did it. ${entries.length === 1 ? "This one has" : "These have"} no dates: ${list}${entries.length > 3 ? ", and more" : ""}.`;
+export function locationFixesNote(): string {
+  return 'Put each location right after the organization\'s name, like "The Braven Accelerator - New York, NY". The right side of the line is for your dates. Here\'s where to change it:';
+}
+
+export function locationFixLine(fix: LocationFix): string {
+  if (fix.kind === "twice") return `${fix.entry} → "${fix.location}" is listed twice. Keep it once, right after the name, and put the dates on the right`;
+  return `${fix.entry} → move "${fix.location}" next to the name: "${fix.entry} - ${fix.location}", and put the dates on the right`;
+}
+
+// One line per change, shown as a list under the note.
+export function bulletFixLine(fix: BulletFix): string {
+  if (fix.kind === "tense") return `${fix.entry} ended in ${fix.ended} → change "${fix.word}" to "${fix.fix}"`;
+  const verbs = fix.ended ? '"Managed", "Coordinated", or "Led"' : '"Manage", "Coordinate", or "Lead"';
+  return `${fix.entry} → "${fix.quote}" starts with a weak opener. Start it with a strong verb, like ${verbs}`;
+}
+
+export function undatedNote(): string {
+  return "Add dates to every entry, so employers know when you did it. Here's where they're missing:";
+}
+
+export function undatedLine(entry: string): string {
+  return `${entry} → add dates, like "June 2026 – August 2026"`;
 }
 
 export function gpaNote(gpa: CodeChecks["gpa"]): string | null {

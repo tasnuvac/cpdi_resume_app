@@ -36,11 +36,12 @@ function structure(input: SectionInput): ResumeCheckResult["structure"] {
 
 function checklist(
   items: ChecklistItem[],
-  input: Partial<Record<ChecklistItem["id"], [ChecklistStatus, string]>>
+  // An optional third value is the list of exact changes (Dec 23).
+  input: Partial<Record<ChecklistItem["id"], [ChecklistStatus, string, string[]?]>>
 ): ResumeCheckResult["majorChecklist"] {
   return items.map((item) => {
-    const [status, note] = input[item.id] ?? ["suggest", ""];
-    return { ...item, status, note };
+    const [status, note, fixes] = input[item.id] ?? ["suggest", ""];
+    return fixes ? { ...item, status, note, fixes } : { ...item, status, note };
   });
 }
 
@@ -148,7 +149,7 @@ export const MOCK_CS_JUNIOR_NOT_READY: ResumeCheckResult = {
     S2: ["missing", "Add 1-3 sentences naming your major and the internships you want, right under your header."],
     S3: ["present", "Degree, The City College of New York, and graduation date are listed."],
     S4: ["present", "Data Structures and Databases are good choices for software roles."],
-    S5: ["fix", "Your skills heading says \"Skills.\" Rename it \"Technical Skills\" to match CPDI format."],
+    S5: ["fix", "Your skills heading says \"Skills.\" Rename it \"Technical Skills\" to match what employers expect."],
     S6: ["present", "\"Library Management System\" is listed with the semester."],
     S7: ["notIncluded", ""],
     S8: ["present", "Your Best Buy job uses an overview paragraph plus bullets."],
@@ -159,7 +160,14 @@ export const MOCK_CS_JUNIOR_NOT_READY: ResumeCheckResult = {
   majorChecklist: checklist(CS_JUNIOR_ITEMS, {
     C1: ["present", "\"Python, Java, SQL\" are listed. Adding Git would match your project work."],
     C2: ["present", "Your Library Management System project counts as a substantial project."],
-    C3: ["missing", "\"Worked on the library system\" needs a result. How many books or users did it handle?"],
+    C3: [
+      "missing",
+      "Some bullets start with a weak opener, and some are for things that already ended but aren't in past tense. Here's exactly what to change:",
+      [
+        'Library Management System ended in May 2026 → change "Build" to "Built"',
+        'Library Management System → "Worked on the library system" starts with a weak opener. Start it with a strong verb, like "Managed", "Coordinated", or "Led"',
+      ],
+    ],
     C4: ["missing", "Your Library Management System project is a great GitHub starter. Post it and add the link to your header."],
     C5: ["missing", "\"Brooklyn Tech Robotics Team\" is from high school. Replace it with your project or a college club."],
     C7: ["suggest", "Joining ACM or ColorStack at CCNY would add a major-related club."],

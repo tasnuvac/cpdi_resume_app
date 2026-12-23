@@ -8,7 +8,9 @@
 // Keys must match the major names in lib/majors.ts exactly.
 
 export type MajorRequirement = {
-  skillsLabel: "Technical Skills" | "Lab Skills" | "Key Skills first";
+  // "Skills" is never set here: code uses it in place of "Technical
+  // Skills" when the skills section lists spoken languages (resumePrompt.ts).
+  skillsLabel: "Technical Skills" | "Lab Skills" | "Key Skills first" | "Skills";
   lookFor: string;
   evidence: string;
   extra?: string; // certifications, societies, header links, notes
