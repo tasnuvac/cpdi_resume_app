@@ -79,7 +79,7 @@ const BUILDING_TIPS: Record<string, string[]> = {
 
 const UNDECLARED_TIPS = [
   "Book a career coaching appointment to explore majors and careers",
-  "Get your resume into the CPDI structure now, so it's ready when you declare",
+  "Get your resume into the structure employers look for now, so it's ready when you declare",
   "Try a club or workshop in a field you're considering",
 ];
 

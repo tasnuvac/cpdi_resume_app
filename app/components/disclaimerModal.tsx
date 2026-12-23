@@ -54,7 +54,7 @@ export default function DisclaimerModal() {
           <li className="flex gap-3">
             <span className="text-[#7C5CDB]">•</span>
             <span>
-              Feedback is based on the CPDI resume structure and what employers commonly look for in your major and class year. It is a starting point, not a replacement for meeting with a CPDI career coach.
+              Feedback is based on the resume structure and content employers commonly look for in your major and class year. It is a starting point, not a replacement for meeting with a CPDI career coach.
             </span>
           </li>
           <li className="flex gap-3">

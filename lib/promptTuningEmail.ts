@@ -102,7 +102,7 @@ function buildHtml(p: {
     <p><strong>Strengths</strong></p>
     ${list(result.strengths)}
 
-    <h3>CPDI structure</h3>
+    <h3>Resume structure</h3>
     <table>
       ${result.structure.map((s) => row(s.label + (s.core ? "" : " (optional)"), s.status, s.note)).join("")}
       ${row("Skills section heading", result.skillsSection.status, result.skillsSection.note)}

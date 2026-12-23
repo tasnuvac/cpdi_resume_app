@@ -54,7 +54,7 @@ export default function LandingPage() {
           <StepCard
             number={2}
             title="We analyze it"
-            description="We check your resume against the CPDI structure and what employers expect in your field."
+            description="We check your resume against the structure employers look for and what they expect in your field."
           />
           <StepCard
             number={3}

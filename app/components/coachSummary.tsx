@@ -160,7 +160,7 @@ export default function CoachSummary({ result, major, classYear, isSample, progr
           )}
         </PrintSection>
 
-        <PrintSection title="CPDI Resume Structure">
+        <PrintSection title="Resume Structure">
           <p className="font-bold">Main sections</p>
           <Lines lines={summary.mainSections} />
           {summary.sectionOrder && (

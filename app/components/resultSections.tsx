@@ -136,7 +136,7 @@ export function StructureCard({ result }: { result: ResumeCheckResult }) {
 
   return (
     <Card
-      title="CPDI Resume Structure"
+      title="Resume Structure"
       subtitle={`${coreDone} of ${core.length} main sections done. Optional sections help but aren't required.`}
     >
       <SectionLabel color="text-[#7C5CDB]">MAIN SECTIONS</SectionLabel>
@@ -236,7 +236,7 @@ export function MajorChecklistCard({ result, major, classYear }: {
         </ul>
       ) : (
         <p className="mt-4 rounded-xl bg-[#F3EFFC] p-4 text-sm text-[#5B5468]">
-          Choose an intended major on the form to get suggestions for your field. For now, focus on the CPDI structure.
+          Choose an intended major on the form to get suggestions for your field. For now, focus on your resume structure.
         </p>
       )}
       {noFieldItems && result.majorChecklist.length > 0 && (

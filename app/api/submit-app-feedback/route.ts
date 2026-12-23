@@ -158,7 +158,7 @@ function resultsHtml(check: ProgressSnapshot, code: string): string {
   return `
     <h3>Their resume check</h3>
     <p>${escapeHtml(check.major)} · ${escapeHtml(check.classYear)} · ${date}<br>Progress code: ${escapeHtml(code)}</p>
-    <p><strong>CPDI structure</strong></p>
+    <p><strong>Resume structure</strong></p>
     <table>${sections}${row("Skills section heading", check.skills)}</table>
     <p><strong>Major checklist</strong></p>
     ${checklist ? `<table>${checklist}</table>` : "<p><em>No major checklist (undeclared, no intended major).</em></p>"}

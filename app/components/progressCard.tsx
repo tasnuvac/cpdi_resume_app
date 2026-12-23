@@ -101,7 +101,7 @@ function Comparison({ comparison, classYear }: {
 
       {majorChanged && (
         <p className="mt-1 text-sm text-[#9B96A8]">
-          Your major changed since that check, so we compared your CPDI structure only.
+          Your major changed since that check, so we compared your resume structure only.
         </p>
       )}
       {nothingChanged && (

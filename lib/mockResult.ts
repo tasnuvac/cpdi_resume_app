@@ -93,7 +93,7 @@ export const MOCK_CS_JUNIOR_READY: ResumeCheckResult = {
   isResume: true,
   mode: "REQUIRED",
   summary:
-    "Your resume follows the CPDI structure and covers every junior requirement for Computer Science. Your Tech Fellow internship and GitHub projects make a strong case for internship roles.",
+    "Your resume follows the structure employers look for and covers every junior requirement for Computer Science. Your Tech Fellow internship and GitHub projects make a strong case for internship roles.",
   strengths: [
     "Your internship bullet \"reduced page load time by 40%\" shows clear, measurable impact.",
     "Your branding statement names software engineering internships, so recruiters know exactly what you want.",
@@ -205,7 +205,7 @@ export const MOCK_BIO_FRESHMAN: ResumeCheckResult = {
   isResume: true,
   mode: "SUGGEST",
   summary:
-    "Your resume has most of the CPDI structure in place, which is the main goal for freshman year. Adding Relevant Coursework will complete it.",
+    "Your resume has most of the structure employers look for in place, which is the main goal for freshman year. Adding Relevant Coursework will complete it.",
   strengths: [
     "Your branding statement names research interests in molecular biology, which is specific for a freshman.",
     "Your Hospital Volunteer entry describes your responsibilities clearly.",
@@ -250,7 +250,7 @@ export const MOCK_ME_SOPHOMORE: ResumeCheckResult = {
   isResume: true,
   mode: "SUGGEST",
   summary:
-    "Your resume follows the CPDI structure, and your SolidWorks bracket project is a strong start for Mechanical Engineering. A few updates now will set you up well for junior year.",
+    "Your resume follows the structure employers look for, and your SolidWorks bracket project is a strong start for Mechanical Engineering. A few updates now will set you up well for junior year.",
   strengths: [
     "Your \"Bike Bracket Redesign\" project explains the problem, your CAD process, and the outcome.",
     "Your Technical Skills section is labeled correctly and lists SolidWorks and AutoCAD.",

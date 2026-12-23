@@ -84,8 +84,8 @@ export default function OptimizePage() {
         Resume Readiness Check for Students
       </h1>
       <p className="mt-3 text-lg text-[#5B5468]">
-        See whether your resume follows the CPDI structure and has what
-        employers expect for your major and class year.
+        See whether your resume follows the structure employers look for and
+        has what they expect for your major and class year.
       </p>
 
       {/* Input cards */}
